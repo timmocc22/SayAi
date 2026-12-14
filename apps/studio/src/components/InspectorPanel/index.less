@@ -5,7 +5,7 @@
   flex-direction: column;
   min-height: 0;
   background: @bg-surface;
-  border-left: 1px solid fade(@border-subtle, 70%);
+  border-left: 1px solid @border-subtle;
 }
 
 .inspector-header {
@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid fade(@border-subtle, 70%);
+  border-bottom: 1px solid @border-subtle;
 }
 
 .shot-title-input {
@@ -23,20 +23,21 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: @radius-sm;
-  padding: 3px 6px;
+  padding: 4px 8px;
   font-weight: 600;
   font-size: 13px;
+  color: @text-primary;
   outline: none;
 
   &:hover,
   &:focus {
     background: @bg-canvas;
-    border-color: @border-subtle;
+    border-color: @border-strong;
   }
 }
 
 .inspector-empty {
-  padding: 28px 16px;
+  padding: 36px 16px;
   color: @text-muted;
   text-align: center;
 }
@@ -60,22 +61,11 @@
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 7px;
   background: @accent-soft;
+  border: 1px solid @border-accent;
   color: @text-primary;
   font-size: 12px;
-
-  button {
-    border: 0;
-    background: transparent;
-    color: @text-secondary;
-    cursor: pointer;
-    padding: 0;
-
-    &:hover {
-      color: @text-primary;
-    }
-  }
 }
 
 .mode-switch {
@@ -83,7 +73,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 3px;
   padding: 3px;
-  border-radius: 8px;
+  border-radius: @radius-pill;
   background: @bg-canvas;
   border: 1px solid @border-subtle;
 }
@@ -92,22 +82,28 @@
   border: 0;
   background: transparent;
   color: @text-secondary;
-  padding: 5px 8px;
-  border-radius: 6px;
+  padding: 5px 10px;
+  border-radius: @radius-pill;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: @text-primary;
+  }
 
   &.active {
-    background: @bg-elevated;
-    color: @text-primary;
-    font-weight: 500;
+    background: @ivory;
+    color: #0b0c0f;
+    font-weight: 600;
   }
 }
 
 .advanced-accordion {
   border: 1px solid @border-subtle;
   border-radius: @radius-md;
-  background: fade(@bg-elevated, 55%);
+  background: @bg-elevated;
   overflow: hidden;
 }
 
@@ -115,16 +111,17 @@
   width: 100%;
   border: 0;
   background: transparent;
-  padding: 9px 11px;
+  padding: 9px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
   text-align: left;
+  transition: background 0.15s ease;
 
   &:hover {
-    background: fade(@bg-hover, 50%);
+    background: @bg-hover;
   }
 }
 
@@ -143,18 +140,19 @@
 }
 
 .accordion-body {
-  padding: 10px 11px 12px;
-  border-top: 1px solid fade(@border-subtle, 70%);
+  padding: 10px 12px 12px;
+  border-top: 1px solid @border-subtle;
+  background: @bg-surface;
 }
 
 .inspector-footer {
   padding: 12px 14px;
-  border-top: 1px solid fade(@border-subtle, 70%);
+  border-top: 1px solid @border-subtle;
   background: @bg-surface;
 }
 
 .footer-btn-stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }

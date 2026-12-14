@@ -7,14 +7,18 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @sayai/api --filter @sayai/studio dev",
-    "dev:spring": "cd apps/api-spring && ./mvnw -pl sayai-web-api spring-boot:run",
-    "dev:spring:local": "cd apps/api-spring && ./mvnw -pl sayai-web-api spring-boot:run -Dspring-boot.run.profiles=local",
-    "dev:spring:worker": "cd apps/api-spring && ./mvnw -pl sayai-worker spring-boot:run",
+    "dev": "node bin/run-spring.mjs dev local",
+    "dev:local": "node bin/run-spring.mjs dev local",
+    "dev:docker": "node bin/run-spring.mjs dev default",
+    "dev:studio": "pnpm --filter @sayai/studio dev",
+    "dev:spring": "node bin/run-spring.mjs api local",
+    "dev:spring:local": "node bin/run-spring.mjs api local",
+    "dev:spring:docker": "node bin/run-spring.mjs api default",
+    "dev:spring:worker": "node bin/run-spring.mjs worker",
     "start": "pnpm dev",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm --filter @sayai/api test",
-    "test:spring": "cd apps/api-spring && ./mvnw test",
+    "test": "node bin/run-spring.mjs test",
+    "test:spring": "node bin/run-spring.mjs test",
     "tauri:dev": "pnpm --filter @sayai/desktop dev"
   }
 }

@@ -54,7 +54,7 @@ export function TimelineView() {
       const dataUrl = await readFileAsDataUrl(file);
       await addAudio(file.name.replace(/\.[^.]+$/, ""), dataUrl);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "音频上传失败", "error");
+      notify(error instanceof Error ? error.message : "上传失败", "error");
     }
   }
 
@@ -75,29 +75,25 @@ export function TimelineView() {
     <div className="timeline-wrap">
       <div className="timeline-toolbar">
         <div className="timeline-meta">
-          <span>预计总时长：{totalSec.toFixed(1)} 秒</span>
-          <span>视频片段：{videoClips.length} 段</span>
-          <span>音轨：{audioClips.length} 条</span>
+          <span className="timeline-total">{totalSec.toFixed(1)}s</span>
+          <span>·</span>
+          <span>{videoClips.length} 段</span>
+          <span>·</span>
+          <span>{audioClips.length} 音轨</span>
         </div>
 
         <div className="timeline-actions">
           <Button type="button" variant="outline" size="xs" onClick={() => void syncTimelineFromShots()}>
-            从分镜板同步轨道
+            同步分镜
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            className="border border-input"
-            onClick={() => setVoiceModalOpen(true)}
-          >
-            + AI 角色配音
+          <Button type="button" variant="outline" size="xs" onClick={() => setVoiceModalOpen(true)}>
+            + AI 配音
           </Button>
           <Button type="button" variant="outline" size="xs" onClick={() => audioInputRef.current?.click()}>
-            + 导入本地音频
+            + 本地音频
           </Button>
           <Button type="button" size="xs" onClick={() => void renderMaster()}>
-            按时间线渲染母版
+            渲染母版
           </Button>
           <input
             ref={audioInputRef}
@@ -114,44 +110,43 @@ export function TimelineView() {
 
       <div className="timeline-tracks">
         <div className="track-row">
-          <div className="track-header">V1 视频轨</div>
+          <div className="track-header">V1</div>
           <div className="track-lane">
             {videoClips.map((clip, idx) => {
               const shot = bundle.shots.find((s) => s.id === clip.shotId);
               const hasVideo = Boolean(clip.generationId || shot?.selectedGenerationId);
               const effDur = computeClipDurationSec(clip, shot);
-              const widthPx = Math.max(110, Math.round(effDur * 26));
+              const widthPx = Math.max(112, Math.round(effDur * 26));
 
               return (
-                <Button
+                <button
                   key={clip.id}
                   type="button"
-                  variant="outline"
                   style={{ width: `${widthPx}px` }}
-                  className={`timeline-clip h-auto flex-col items-start justify-center gap-0.5 px-2.5 py-1.5 text-left ${hasVideo ? "ready" : "missing"} ${selectedClipId === clip.id ? "selected" : ""}`}
+                  className={`timeline-clip ${hasVideo ? "ready" : "missing"} ${selectedClipId === clip.id ? "selected" : ""}`}
                   onClick={() => {
                     setSelectedClipId(clip.id);
                     if (shot) selectShot(shot.id);
                   }}
                 >
                   <span className="clip-title">
-                    #{idx + 1} {shot?.title || "未命名分镜"}
+                    #{idx + 1} {shot?.title || "未命名"}
                   </span>
                   <span className="clip-sub">
-                    {effDur.toFixed(1)}s {clip.trimStartSec > 0 || clip.trimEndSec ? "(已裁切)" : ""} ·{" "}
-                    {hasVideo ? "已就绪" : "缺成片"}
+                    {effDur.toFixed(1)}s{clip.trimStartSec > 0 || clip.trimEndSec ? " · 裁切" : ""}
+                    {!hasVideo ? " · 缺片" : ""}
                   </span>
-                </Button>
+                </button>
               );
             })}
           </div>
         </div>
 
         <div className="track-row">
-          <div className="track-header">A1 音频轨</div>
+          <div className="track-header">A1</div>
           <div className="track-lane audio-lane">
             {bundle.audio.length === 0 ? (
-              <span className="muted-hint">尚未导入音频，可点击右上角导入本地对白配音或背景音乐。</span>
+              <span className="muted-hint">暂无音频</span>
             ) : (
               bundle.audio.map((track) => {
                 const placed = audioClips.find((c) => c.audioId === track.id);
@@ -161,12 +156,12 @@ export function TimelineView() {
                     {placed ? (
                       <div className="audio-controls">
                         <div className="flex items-center gap-1.5">
-                          <Label className="text-[11px] text-muted-foreground">起始(s)</Label>
+                          <Label className="text-[11px] text-muted-foreground">起始</Label>
                           <Input
                             type="number"
                             min={0}
                             step={0.5}
-                            className="mini-num h-6 w-16 bg-background px-1.5 text-xs"
+                            className="mini-num h-6 w-14 bg-background px-1.5 text-xs"
                             value={placed.startSec}
                             onChange={(e) =>
                               void patchAudioClip(placed.id, { startSec: Math.max(0, Number(e.target.value) || 0) })
@@ -187,7 +182,7 @@ export function TimelineView() {
                         </div>
                         <Button
                           type="button"
-                          variant={placed.muted ? "secondary" : "outline"}
+                          variant={placed.muted ? "default" : "outline"}
                           size="xs"
                           onClick={() => void patchAudioClip(placed.id, { muted: !placed.muted })}
                         >
@@ -196,7 +191,7 @@ export function TimelineView() {
                       </div>
                     ) : (
                       <Button type="button" variant="outline" size="xs" onClick={() => void addAudioToTimeline(track.id)}>
-                        加入时间线
+                        加入
                       </Button>
                     )}
                     <Button
@@ -204,7 +199,7 @@ export function TimelineView() {
                       variant="ghost"
                       size="icon-xs"
                       className="text-muted-foreground hover:text-destructive"
-                      title="删除音频"
+                      title="删除"
                       onClick={() => void removeAudio(track.id)}
                     >
                       <XIcon className="size-3.5" />
@@ -220,10 +215,10 @@ export function TimelineView() {
       {selectedClip ? (
         <div className="clip-trim-bar">
           <span className="trim-label">
-            片段裁切：{bundle.shots.find((s) => s.id === selectedClip.shotId)?.title || selectedClip.shotId}
+            {bundle.shots.find((s) => s.id === selectedClip.shotId)?.title || selectedClip.shotId}
           </span>
           <div className="flex items-center gap-1.5">
-            <Label className="text-xs text-muted-foreground">入点 (秒)</Label>
+            <Label className="text-xs text-muted-foreground">入点 (s)</Label>
             <Input
               type="number"
               min={0}
@@ -236,7 +231,7 @@ export function TimelineView() {
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <Label className="text-xs text-muted-foreground">出点 (秒，留空为片尾)</Label>
+            <Label className="text-xs text-muted-foreground">出点 (s)</Label>
             <Input
               type="number"
               min={0}

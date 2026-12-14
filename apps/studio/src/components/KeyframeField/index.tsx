@@ -32,9 +32,9 @@ export function KeyframeField({ shot }: { shot: Shot }) {
       await flush();
       await aiApi.generateShotKeyframe(shot.id, shot.prompt);
       await refresh();
-      notify("已通过 MiniMax 生成分镜首帧定妆图");
+      notify("已生成首帧");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "AI 生成首帧失败", "error");
+      notify(error instanceof Error ? error.message : "生成失败", "error");
     } finally {
       setGenerating(false);
     }
@@ -43,61 +43,58 @@ export function KeyframeField({ shot }: { shot: Shot }) {
   return (
     <div className="field-group keyframe-field">
       <div className="field-header">
-        <Label className="text-xs text-muted-foreground">首帧定妆图</Label>
-        <div className="btn-row">
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="h-auto p-0 text-xs"
-            disabled={generating}
-            onClick={() => void handleAiGenerate()}
-          >
-            {generating ? "绘图中..." : "AI 生成首帧"}
-          </Button>
-          {shot.keyframePath ? (
-            <>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto p-0 text-xs"
-                onClick={() => inputRef.current?.click()}
-              >
-                替换
-              </Button>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto p-0 text-xs"
-                onClick={() => void clearShotKeyframe(shot.id)}
-              >
-                清除
-              </Button>
-            </>
-          ) : null}
-        </div>
+        <Label className="text-xs text-muted-foreground">首帧</Label>
+        {shot.keyframePath ? (
+          <div className="btn-row">
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-xs"
+              disabled={generating}
+              onClick={() => void handleAiGenerate()}
+            >
+              {generating ? "绘图中..." : "AI 重绘"}
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-xs"
+              onClick={() => inputRef.current?.click()}
+            >
+              替换
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-xs"
+              onClick={() => void clearShotKeyframe(shot.id)}
+            >
+              清除
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {shot.keyframePath ? (
-        <div className="keyframe-preview" onClick={() => setPreviewOpen(true)} title="点击预览首帧定妆图">
-          <img src={fileUrl(shot.keyframePath)} alt="分镜首帧定妆图" />
+        <div className="keyframe-preview" onClick={() => setPreviewOpen(true)} title="预览首帧">
+          <img src={fileUrl(shot.keyframePath)} alt="首帧" />
         </div>
       ) : (
         <div className="keyframe-actions">
           <Button type="button" variant="outline" size="xs" onClick={() => inputRef.current?.click()}>
-            本地上传
+            上传
           </Button>
           <Button
             type="button"
             variant="secondary"
             size="xs"
-            className="border border-input"
             disabled={generating}
             onClick={() => void handleAiGenerate()}
           >
-            {generating ? "生成中..." : "AI 一键定妆"}
+            {generating ? "生成中..." : "AI 生成"}
           </Button>
         </div>
       )}
@@ -115,9 +112,9 @@ export function KeyframeField({ shot }: { shot: Shot }) {
       {shot.keyframePath ? (
         <ImagePreviewModal
           open={previewOpen}
-          images={[{ src: fileUrl(shot.keyframePath), alt: "分镜首帧定妆图", label: shot.title }]}
+          images={[{ src: fileUrl(shot.keyframePath), alt: "首帧", label: shot.title }]}
           index={0}
-          title="首帧定妆图"
+          title="首帧"
           onClose={() => setPreviewOpen(false)}
         />
       ) : null}

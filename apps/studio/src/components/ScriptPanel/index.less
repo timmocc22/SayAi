@@ -1,5 +1,21 @@
+@import "../../styles/variables.less";
+
 .script-panel {
-  padding-bottom: 12px;
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+}
+
+.style-lock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: @radius-md;
+  background: @bg-elevated;
+  border: 1px solid @border-subtle;
 }
 
 .script-header-actions {
@@ -15,11 +31,22 @@
 }
 
 .script-dropzone {
-  border-radius: 6px;
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  border-radius: @radius-md;
   transition: box-shadow 0.15s ease, background-color 0.15s ease;
 
+  textarea {
+    flex: 1;
+    min-height: 160px;
+    field-sizing: fixed;
+    resize: none;
+  }
+
   &.is-drag-over {
-    box-shadow: 0 0 0 1px var(--ring);
-    background-color: color-mix(in srgb, var(--secondary) 60%, transparent);
+    box-shadow: 0 0 0 1px @accent;
+    background-color: @accent-soft;
   }
 }

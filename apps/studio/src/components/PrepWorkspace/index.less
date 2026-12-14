@@ -4,20 +4,39 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+  grid-template-columns: clamp(380px, 28vw, 520px) minmax(0, 1fr);
   background: @bg-canvas;
 }
 
 .prep-left {
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 22px;
+  padding: 20px 24px;
   background: @bg-surface;
-  border-right: 1px solid fade(@border-subtle, 70%);
+  border-right: 1px solid @border-subtle;
+  display: flex;
+  flex-direction: column;
 }
 
 .prep-right {
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 22px 28px 32px;
+}
+
+@media (max-width: 960px) {
+  .prep-workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .prep-left {
+    border-right: 0;
+    border-bottom: 1px solid @border-subtle;
+    overflow: visible;
+  }
+
+  .prep-right {
+    overflow: visible;
+  }
 }

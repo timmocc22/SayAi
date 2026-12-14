@@ -33,7 +33,7 @@ def main() -> None:
     print("\n分镜列表：")
     for idx, shot in enumerate(plan.shots, start=1):
         cam = shot.camera
-        print(f"  {idx}. {shot.title}（{shot.durationSec}s | 场景 {shot.sceneId} | 运镜 {cam.move}/{cam.speed}/{cam.amplitude}）")
+        print(f"  {idx}. {shot.title}（{shot.durationSec}s | 场景 {shot.sceneId} | 运镜 {cam.move}/{cam.speed}/{cam.amplitude} | 风格 {shot.style}）")
         print(f"     画面提示词：{shot.prompt}")
         if shot.note:
             print(f"     导演备注：{shot.note}")

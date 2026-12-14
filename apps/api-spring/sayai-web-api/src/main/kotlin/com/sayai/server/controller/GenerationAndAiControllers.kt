@@ -10,6 +10,7 @@ import com.sayai.server.domain.dto.JobView
 import com.sayai.server.event.EventBus
 import com.sayai.server.event.StudioEvent
 import com.sayai.server.provider.ProviderRuntimeService
+import com.sayai.server.provider.multimodal.MiniMaxMultimodalClient
 import com.sayai.server.service.*
 import com.sayai.server.service.JobService.EnqueuedGeneration
 import org.springframework.web.bind.annotation.*
@@ -37,6 +38,7 @@ class GenerationController(
         val targets = if (filterSet != null) allShots.filter { it.id in filterSet } else allShots
 
         val onlyPending = row["onlyPending"] != false
+        val chainContinue = row["chainContinue"] != false
         val activeShotIds = jobService.listJobsByProject(project.id)
             .filter { !DomainConstants.isTerminalState(it.state) && it.shotId != null }
             .mapNotNull { it.shotId }
@@ -45,6 +47,8 @@ class GenerationController(
             .filter { !it.videoPath.isNullOrBlank() }
             .map { it.shotId }
             .toSet()
+        val readyOrQueuedShotIds = (completedShotIds + activeShotIds).toMutableSet()
+        val shotIndexById = allShots.withIndex().associate { (idx, s) -> s.id to idx }
 
         val provider = InputNormalizer.asString(row["provider"], 60)
         val model = InputNormalizer.asString(row["model"], 120).trim().ifEmpty { null }
@@ -71,26 +75,36 @@ class GenerationController(
                             JobSchedulerService.LOCAL_TIMEOUT_MS,
                         )
                         eventBus.publish(StudioEvent.jobUpdated(wsId, shot.projectId, res.job.id, res.job.state))
-                        submitted += mapOf("shotId" to shot.id, "jobId" to res.job.id)
+                        readyOrQueuedShotIds += shot.id
+                        submitted += mapOf("shotId" to shot.id, "jobId" to res.job.id, "kind" to "ken_burns")
                     }
                 }
                 else -> {
                     requireSupportedProvider(provider)
+                    val shotIdx = shotIndexById[shot.id] ?: -1
+                    val canContinue = chainContinue && shotIdx > 0 && allShots[shotIdx - 1].id in readyOrQueuedShotIds
+                    val kind = if (canContinue) "continue" else "generate"
                     val res = jobService.enqueueGeneration(
                         wsId,
                         shot.projectId,
                         shot.id,
                         provider,
                         model,
-                        "generate",
+                        kind,
                         JobSchedulerService.PROVIDER_TIMEOUT_MS,
                     )
                     eventBus.publish(StudioEvent.jobUpdated(wsId, shot.projectId, res.job.id, res.job.state))
-                    submitted += mapOf("shotId" to shot.id, "jobId" to res.job.id)
+                    readyOrQueuedShotIds += shot.id
+                    submitted += mapOf("shotId" to shot.id, "jobId" to res.job.id, "kind" to kind)
                 }
             }
         }
-        return mapOf("submitted" to submitted.size, "items" to submitted, "skipped" to skipped)
+        return mapOf(
+            "submitted" to submitted.size,
+            "items" to submitted,
+            "skipped" to skipped,
+            "chainContinue" to chainContinue,
+        )
     }
 
     @PostMapping("/shots/{id}/generate")
@@ -264,6 +278,48 @@ class AiController(private val aiService: AiMultimodalService) {
             speed = InputNormalizer.asDouble(row["speed"], 1.0),
             emotion = InputNormalizer.asString(row["emotion"], 40).trim().ifEmpty { "neutral" },
             appendToTimeline = row["appendToTimeline"] != false,
+        )
+    }
+
+    @PostMapping("/director/chat")
+    fun directorChat(@RequestBody(required = false) body: Map<String, Any?>?): Map<String, Any?> {
+        WorkspaceContextHolder.requireWritePermission()
+        val row = body.orEmpty()
+        val history = (row["history"] as? List<*>)
+            ?.mapNotNull { item ->
+                val map = item as? Map<*, *> ?: return@mapNotNull null
+                val role = InputNormalizer.asString(map["role"], 20).trim()
+                val content = InputNormalizer.asString(map["content"], 4000).trim()
+                if (role.isNotEmpty() && content.isNotEmpty()) {
+                    MiniMaxMultimodalClient.DirectorChatMessage(role, content)
+                } else {
+                    null
+                }
+            }
+            .orEmpty()
+        return aiService.chatDirectorPlan(
+            workspaceId = WorkspaceContextHolder.currentWorkspaceId(),
+            message = InputNormalizer.asString(row["message"], 50000),
+            stylePrompt = InputNormalizer.asString(row["stylePrompt"], 2000),
+            sourceScript = InputNormalizer.asString(row["sourceScript"], 50000),
+            history = history,
+            currentPlan = row["currentPlan"],
+        )
+    }
+
+    @PostMapping("/projects/{id}/apply-plan")
+    fun applyDirectorPlan(@PathVariable("id") id: String, @RequestBody(required = false) body: Map<String, Any?>?): Map<String, Any?> {
+        WorkspaceContextHolder.requireWritePermission()
+        if (!IdUtils.isValidId(id)) throw ApiException.badRequest("分集编号格式无效")
+        val row = body.orEmpty()
+        val directorScript = (row["directorScript"] as? String)?.let { InputNormalizer.asString(it, 50000) }
+        return aiService.applyDirectorPlan(
+            workspaceId = WorkspaceContextHolder.currentWorkspaceId(),
+            projectId = id,
+            directorScript = directorScript,
+            planRaw = row["plan"],
+            model = InputNormalizer.asString(row["model"], 120),
+            replaceExistingEmptyShots = row["replaceExistingEmptyShots"] != false,
         )
     }
 

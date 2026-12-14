@@ -2,8 +2,11 @@ import "./index.less";
 
 export function BrandMark() {
   return (
-    <svg className="brand-mark" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M12 3H4v5h8v5H4" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <span className="brand-mark-wrap" aria-hidden="true">
+      <svg className="brand-mark" viewBox="0 0 24 24" fill="none">
+        <rect x="2.5" y="4.5" width="19" height="15" rx="4" stroke="#FAFAFA" strokeWidth="1.75" />
+        <path d="M10 9.1L15.6 12L10 14.9V9.1Z" fill="#FAFAFA" />
+      </svg>
+    </span>
   );
 }

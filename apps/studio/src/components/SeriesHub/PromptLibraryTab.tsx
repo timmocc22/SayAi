@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Copy, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,12 +11,12 @@ import type { PromptPreset, PromptPresetCategory } from "../../types";
 import { formatStamp } from "../../utils";
 
 export const PROMPT_CATEGORY_LABELS: Record<PromptPresetCategory, string> = {
-  scene: "画面描述",
-  lighting: "光影氛围",
-  action: "人物动作",
-  quality: "画质增强",
-  negative: "避坑约束",
-  general: "通用模板",
+  scene: "画面",
+  lighting: "光影",
+  action: "动作",
+  quality: "画质",
+  negative: "约束",
+  general: "通用",
 };
 
 type PromptFormState = {
@@ -96,21 +96,24 @@ export function PromptLibraryTab() {
   async function handleCopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      notify("已复制提示词模板到剪贴板");
+      notify("已复制");
     } catch {
-      notify("复制失败，请手动选中复制", "error");
+      notify("复制失败", "error");
     }
   }
 
   return (
     <div className="library-pane">
+      <div className="library-header-row">
+        <h1>提示词库</h1>
+      </div>
       <div className="library-toolbar">
         <div className="library-filters">
           <div className="relative library-search">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              className="h-8 bg-background pl-8 text-xs"
-              placeholder="搜索提示词名称或正文"
+              className="h-8 bg-[#171a20] pl-8 text-xs"
+              placeholder="搜索提示词"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
@@ -119,7 +122,7 @@ export function PromptLibraryTab() {
           <Button
             type="button"
             size="xs"
-            variant={categoryFilter === "all" ? "secondary" : "outline"}
+            variant={categoryFilter === "all" ? "default" : "outline"}
             onClick={() => setCategoryFilter("all")}
           >
             全部 ({promptPresets.length})
@@ -129,7 +132,7 @@ export function PromptLibraryTab() {
               key={cat}
               type="button"
               size="xs"
-              variant={categoryFilter === cat ? "secondary" : "outline"}
+              variant={categoryFilter === cat ? "default" : "outline"}
               onClick={() => setCategoryFilter(cat)}
             >
               {PROMPT_CATEGORY_LABELS[cat]}
@@ -159,8 +162,7 @@ export function PromptLibraryTab() {
       {filtered.length === 0 ? (
         <div className="hub-empty">
           <FileText className="size-8 text-muted-foreground" />
-          <p>暂无匹配的提示词模板</p>
-          <span>可在此集中沉淀高频光影、动作与画质模板，在分镜制作中一键插入。</span>
+          <p>暂无提示词</p>
         </div>
       ) : (
         <div className="library-grid">
@@ -173,7 +175,7 @@ export function PromptLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="复制提示词"
+                    title="复制"
                     onClick={() => void handleCopy(item.content)}
                   >
                     <Copy />
@@ -182,7 +184,7 @@ export function PromptLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="编辑提示词"
+                    title="编辑"
                     onClick={() =>
                       setForm({
                         mode: "edit",
@@ -200,7 +202,7 @@ export function PromptLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="删除提示词"
+                    title="删除"
                     onClick={() => setDeleting(item)}
                   >
                     <Trash2 />
@@ -208,13 +210,11 @@ export function PromptLibraryTab() {
                 </div>
               </div>
 
-              {item.description ? <p className="preset-card-desc">{item.description}</p> : null}
-
               <div className="preset-card-content">{item.content}</div>
 
               <div className="preset-card-foot">
                 <span className="meta-pill">{PROMPT_CATEGORY_LABELS[item.category] ?? item.category}</span>
-                <span>更新于 {formatStamp(item.updatedAt)}</span>
+                <span>{formatStamp(item.updatedAt)}</span>
               </div>
             </article>
           ))}
@@ -222,23 +222,18 @@ export function PromptLibraryTab() {
       )}
 
       <Dialog open={form !== null} onOpenChange={(open) => !open && setForm(null)}>
-        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[500px]">
+        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[460px]">
           <DialogHeader className="border-b border-border px-5 py-4 text-left">
-            <DialogTitle className="text-[15px]">
-              {form?.mode === "edit" ? "编辑提示词模板" : "新建提示词模板"}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              保存后可在分镜制作的「画面提示词」面板中直接一键插入。
-            </DialogDescription>
+            <DialogTitle className="text-[15px]">{form?.mode === "edit" ? "编辑提示词" : "新建提示词"}</DialogTitle>
           </DialogHeader>
           {form ? (
             <div className="space-y-3.5 px-5 py-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">模板名称</Label>
+                  <Label className="text-xs text-muted-foreground">名称</Label>
                   <Input
-                    className="h-9 bg-background text-xs"
-                    placeholder="例如：雨夜霓虹反射"
+                    className="h-9 text-xs"
+                    placeholder="模板名称"
                     value={form.name}
                     autoFocus
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -250,7 +245,7 @@ export function PromptLibraryTab() {
                     value={form.category}
                     onValueChange={(val) => setForm({ ...form, category: val as PromptPresetCategory })}
                   >
-                    <SelectTrigger size="sm" className="h-9 w-full bg-background text-xs">
+                    <SelectTrigger size="sm" className="h-9 w-full text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper">
@@ -265,21 +260,21 @@ export function PromptLibraryTab() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">适用场景说明（选填）</Label>
+                <Label className="text-xs text-muted-foreground">备注</Label>
                 <Input
-                  className="h-9 bg-background text-xs"
-                  placeholder="说明该模板适合哪类镜头或阶段"
+                  className="h-9 text-xs"
+                  placeholder="选填"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">提示词正文</Label>
+                <Label className="text-xs text-muted-foreground">正文</Label>
                 <Textarea
-                  className="bg-background text-xs"
+                  className="text-xs"
                   rows={5}
-                  placeholder="输入可复用的画面、光影、动作或画质提示词"
+                  placeholder="提示词内容"
                   value={form.content}
                   onChange={(e) => setForm({ ...form, content: e.target.value })}
                 />
@@ -296,7 +291,7 @@ export function PromptLibraryTab() {
                   disabled={!form.name.trim() || !form.content.trim() || submitting}
                   onClick={() => void handleSubmit()}
                 >
-                  {form.mode === "edit" ? "保存修改" : "确认新建"}
+                  {form.mode === "edit" ? "保存" : "创建"}
                 </Button>
               </div>
             </div>
@@ -305,12 +300,9 @@ export function PromptLibraryTab() {
       </Dialog>
 
       <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[380px]">
+        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[340px]">
           <DialogHeader className="border-b border-border px-5 py-4 text-left">
-            <DialogTitle className="text-[15px]">确认删除提示词模板</DialogTitle>
-            <DialogDescription className="text-xs">
-              确定删除提示词模板「{deleting?.name}」吗？该操作无法撤销。
-            </DialogDescription>
+            <DialogTitle className="text-[15px]">删除「{deleting?.name}」？</DialogTitle>
           </DialogHeader>
           <div className="flex justify-end gap-2 px-5 py-4">
             <Button type="button" variant="outline" size="sm" onClick={() => setDeleting(null)}>
@@ -323,7 +315,7 @@ export function PromptLibraryTab() {
               disabled={submitting}
               onClick={() => void handleConfirmDelete()}
             >
-              确认删除
+              删除
             </Button>
           </div>
         </DialogContent>

@@ -70,12 +70,12 @@ class ProviderHttpClient {
             val parsed = if (body.isNotBlank()) runCatching { JsonUtils.mapper.readTree(body) }.getOrNull() else null
             return JsonHttpResult(res.statusCode(), parsed, scrubSecret(body, secretToScrub))
         } catch (_: HttpTimeoutException) {
-            throw TransientUpstreamException("上游接口请求超时（超过 ${timeout.toSeconds()} 秒未返回）")
+            throw TransientUpstreamException("AI 服务响应超时（超过 ${timeout.toSeconds()} 秒未返回），请稍后重试")
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw TransientUpstreamException("请求上游接口时线程中断")
+            throw TransientUpstreamException("请求被中断，请重新尝试")
         } catch (ex: IOException) {
-            throw TransientUpstreamException(scrubSecret(ex.message ?: "网络请求失败", secretToScrub))
+            throw TransientUpstreamException("无法连接到 AI 服务，请检查当前网络或代理设置后重试")
         }
     }
 

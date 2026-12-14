@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { aiApi } from "../../helper";
 import { useStudio } from "../../store";
@@ -66,51 +65,51 @@ export function AssetCard({
     try {
       await aiApi.generateAssetAngle(asset.id, "AI 定妆图");
       await refresh();
-      notify(`已为「${asset.name}」生成 AI 定妆参考图`);
+      notify(`已生成「${asset.name}」参考图`);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "AI 生成参考图失败", "error");
+      notify(error instanceof Error ? error.message : "生成失败", "error");
     } finally {
       setGenImgBusy(false);
     }
   }
 
   return (
-    <Card className={bound ? "asset-card bound gap-2 py-2.5 shadow-none" : "asset-card gap-2 py-2.5 shadow-none"}>
-      <CardContent className="flex flex-col gap-2 px-2.5">
-        <div className="asset-card-head">
-          <div className="flex items-center gap-1.5">
-            <Badge variant="secondary" className="px-1.5 py-0 text-[11px] font-normal text-muted-foreground">
-              {KIND_LABELS[asset.kind]}
-            </Badge>
-            <strong className="asset-title">{asset.name}</strong>
-          </div>
-          <div className="asset-actions">
-            {canBind ? (
-              <Button type="button" size="xs" variant={bound ? "default" : "outline"} onClick={onToggleBind}>
-                {bound ? "已绑定" : "绑定"}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground hover:text-destructive"
-              title="删除资产"
-              onClick={() => void onRemove()}
-            >
-              <XIcon className="size-3.5" />
-            </Button>
-          </div>
+    <div className={bound ? "asset-card bound" : "asset-card"}>
+      <div className="asset-card-head">
+        <div className="flex min-w-0 items-center gap-2">
+          <Badge variant="secondary" className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#e4e4e7]">
+            {KIND_LABELS[asset.kind]}
+          </Badge>
+          <strong className="asset-title truncate">{asset.name}</strong>
         </div>
+        <div className="asset-actions">
+          {canBind ? (
+            <Button type="button" size="xs" variant={bound ? "default" : "outline"} onClick={onToggleBind}>
+              {bound ? "已绑" : "绑定"}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="asset-remove-btn text-muted-foreground hover:text-destructive"
+            title="删除"
+            onClick={() => void onRemove()}
+          >
+            <XIcon className="size-3.5" />
+          </Button>
+        </div>
+      </div>
 
-        {asset.description ? <p className="asset-desc">{asset.description}</p> : null}
-        {asset.voice ? <p className="muted-hint">专属音色：{asset.voice.label}</p> : null}
-        {asset.sceneMeta ? (
-          <p className="muted-hint">
-            {[asset.sceneMeta.timeOfDay, asset.sceneMeta.lighting, asset.sceneMeta.ambience].filter(Boolean).join(" · ")}
-          </p>
-        ) : null}
+      {asset.description ? <p className="asset-desc">{asset.description}</p> : null}
+      {asset.voice ? <p className="muted-hint">音色 · {asset.voice.label}</p> : null}
+      {asset.sceneMeta ? (
+        <p className="muted-hint">
+          {[asset.sceneMeta.timeOfDay, asset.sceneMeta.lighting, asset.sceneMeta.ambience].filter(Boolean).join(" · ")}
+        </p>
+      ) : null}
 
+      {asset.angles.length > 0 ? (
         <div className="angle-strip">
           {asset.angles.map((angle, i) => (
             <img
@@ -118,88 +117,93 @@ export function AssetCard({
               className="angle-mini"
               src={fileUrl(angle.path)}
               alt={angle.label}
-              title={`${angle.label}（点击预览）`}
+              title={angle.label}
               onClick={() => setPreviewIndex(i)}
             />
           ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            className="h-9 border-dashed text-[11px]"
-            disabled={genImgBusy}
-            onClick={() => void handleAiDraw()}
-          >
-            {genImgBusy ? "绘图中..." : "+ AI 定妆图"}
-          </Button>
         </div>
+      ) : null}
 
-        {asset.kind === "character" ? (
-          <div className="variant-block">
-            <div className="field-header">
-              <span className="muted-hint">装束/状态变体 ({asset.variants.length})</span>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto p-0 text-xs"
-                onClick={() => setAddingVar((v) => !v)}
-              >
-                {addingVar ? "取消" : "+ 换装变体"}
-              </Button>
-            </div>
-            {asset.variants.length > 0 ? (
-              <div className="tag-list">
-                {asset.variants.map((v) => (
-                  <Badge
-                    key={v.id}
-                    variant="secondary"
-                    className="px-1.5 py-0 text-[11px] font-normal text-muted-foreground"
-                    title={v.description}
-                  >
-                    {v.name}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-            {addingVar ? (
-              <div className="stack-sm mt-xs">
-                <Input
-                  className="h-7 bg-background text-xs"
-                  placeholder="变体名（如：雨夜战损）"
-                  value={varName}
-                  onChange={(e) => setVarName(e.target.value)}
-                />
-                <Input
-                  className="h-7 bg-background text-xs"
-                  placeholder="穿搭或状态变化说明"
-                  value={varDesc}
-                  onChange={(e) => setVarDesc(e.target.value)}
-                />
-                <div className="btn-row">
-                  <Button type="button" variant="outline" size="xs" onClick={() => varFileRef.current?.click()}>
-                    + 参考图 ({varAngles.length})
-                  </Button>
-                  <Button type="button" size="xs" onClick={() => void submitVariant()}>
-                    保存变体
-                  </Button>
-                </div>
-                <input
-                  ref={varFileRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={(e) => {
-                    void onVarFiles(e.target.files);
-                    e.target.value = "";
-                  }}
-                />
-              </div>
-            ) : null}
+      <div className="asset-card-foot">
+        <span className="muted-hint">{asset.angles.length > 0 ? `${asset.angles.length} 张参考图` : ""}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+          disabled={genImgBusy}
+          onClick={() => void handleAiDraw()}
+        >
+          {genImgBusy ? "绘图中..." : "+ AI 绘图"}
+        </Button>
+      </div>
+
+      {asset.kind === "character" ? (
+        <div className="variant-block">
+          <div className="field-header">
+            <span className="muted-hint">变体 ({asset.variants.length})</span>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-xs"
+              onClick={() => setAddingVar((v) => !v)}
+            >
+              {addingVar ? "取消" : "+ 变体"}
+            </Button>
           </div>
-        ) : null}
-      </CardContent>
+          {asset.variants.length > 0 ? (
+            <div className="tag-list mt-xs">
+              {asset.variants.map((v) => (
+                <Badge
+                  key={v.id}
+                  variant="secondary"
+                  className="rounded-md bg-white/[0.08] px-2 py-0.5 text-[11px] font-normal text-[#cbd5e1]"
+                  title={v.description}
+                >
+                  {v.name}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+          {addingVar ? (
+            <div className="stack-sm mt-xs">
+              <Input
+                className="h-7 bg-background text-xs"
+                placeholder="变体名"
+                value={varName}
+                onChange={(e) => setVarName(e.target.value)}
+              />
+              <Input
+                className="h-7 bg-background text-xs"
+                placeholder="变化说明（选填）"
+                value={varDesc}
+                onChange={(e) => setVarDesc(e.target.value)}
+              />
+              <div className="btn-row">
+                <Button type="button" variant="outline" size="xs" onClick={() => varFileRef.current?.click()}>
+                  + 参考图 ({varAngles.length})
+                </Button>
+                <Button type="button" size="xs" onClick={() => void submitVariant()}>
+                  保存
+                </Button>
+              </div>
+              <input
+                ref={varFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  void onVarFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <ImagePreviewModal
         open={previewIndex !== null}
         images={asset.angles.map((angle) => ({
@@ -212,6 +216,6 @@ export function AssetCard({
         onIndexChange={setPreviewIndex}
         onClose={() => setPreviewIndex(null)}
       />
-    </Card>
+    </div>
   );
 }

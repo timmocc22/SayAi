@@ -3,6 +3,7 @@ package com.sayai.server.service
 import com.sayai.server.common.exception.ApiException
 import com.sayai.server.common.util.DataUrlUtils
 import com.sayai.server.common.util.IdUtils
+import com.sayai.server.common.util.JsonUtils
 import com.sayai.server.domain.dto.*
 import com.sayai.server.event.EventBus
 import com.sayai.server.event.StudioEvent
@@ -171,6 +172,72 @@ class AiMultimodalService(
         return breakdownProjectScript(workspaceId, projectId, normalized, replaceVoiceover = true)
     }
 
+    fun chatDirectorPlan(
+        workspaceId: String,
+        message: String,
+        stylePrompt: String?,
+        sourceScript: String?,
+        history: List<MiniMaxMultimodalClient.DirectorChatMessage>,
+        currentPlan: Any?,
+    ): Map<String, Any?> {
+        val cleanMessage = message.trim()
+        if (cleanMessage.isEmpty()) throw ApiException.badRequest("请输入故事内容或调整意见")
+        val runtime = providerRuntime.resolveRuntime(workspaceId, "minimax")
+        val currentPlanJson = currentPlan?.let { JsonUtils.toJson(it) }
+        val res = multimodalClient.chatDirectorPlan(
+            runtime = runtime,
+            message = cleanMessage,
+            stylePrompt = stylePrompt,
+            sourceScript = sourceScript,
+            history = history,
+            currentPlanJson = currentPlanJson,
+        )
+        if (!res.ok || res.plan == null) throw ApiException.badRequest(res.message ?: "导演 Agent 规划失败")
+        return mapOf(
+            "reply" to res.reply,
+            "plan" to res.plan,
+            "model" to res.model,
+        )
+    }
+
+    fun applyDirectorPlan(
+        workspaceId: String,
+        projectId: String,
+        directorScript: String?,
+        planRaw: Any?,
+        model: String?,
+        replaceExistingEmptyShots: Boolean,
+    ): Map<String, Any?> {
+        val project = projectService.getProject(workspaceId, projectId) ?: throw ApiException.notFound("分集不存在")
+        val series = seriesService.getOrDefault(workspaceId, project.seriesId)
+        if (planRaw == null) throw ApiException.badRequest("分镜方案为空，无法写入分集")
+
+        val planJson = JsonUtils.toJson(planRaw)
+        val normalized = MiniMaxMultimodalClient.parseBreakdownResponse(planJson, model?.takeIf { it.isNotBlank() } ?: "director-agent")
+            ?: throw ApiException.badRequest("分镜方案格式无效，请重新生成")
+        if (normalized.shots.isEmpty()) throw ApiException.badRequest("分镜方案为空，无法写入分集")
+
+        val cleanScript = directorScript?.trim().orEmpty()
+        if (cleanScript.isNotEmpty()) {
+            projectService.updateProjectScripts(project.id, directorScript = cleanScript)
+        }
+
+        if (replaceExistingEmptyShots) {
+            val existingShots = projectService.listShots(project.id)
+            val allEmpty = existingShots.isNotEmpty() && existingShots.all {
+                it.prompt.isBlank() && it.keyframePath.isNullOrBlank() && it.selectedGenerationId.isNullOrBlank()
+            }
+            if (allEmpty) {
+                for (blank in existingShots) {
+                    projectService.deleteShot(workspaceId, blank.id)
+                }
+            }
+        }
+
+        val latestProject = projectService.getProject(workspaceId, projectId) ?: project
+        return persistBreakdownToProject(workspaceId, latestProject, series, normalized, replaceVoiceover = true)
+    }
+
     fun breakdownProjectScript(
         workspaceId: String,
         projectId: String,
@@ -186,6 +253,17 @@ class AiMultimodalService(
         val runtime = providerRuntime.resolveRuntime(workspaceId, "minimax")
         val res = multimodalClient.breakdownScript(runtime, script, series.stylePrompt)
         if (!res.ok) throw ApiException.badRequest(res.message ?: "剧本拆解失败")
+
+        return persistBreakdownToProject(workspaceId, project, series, res, replaceVoiceover)
+    }
+
+    private fun persistBreakdownToProject(
+        workspaceId: String,
+        project: ProjectView,
+        series: SeriesView,
+        res: MiniMaxMultimodalClient.BreakdownResult,
+        replaceVoiceover: Boolean,
+    ): Map<String, Any?> {
 
         val existing = assetService.list(workspaceId, series.id)
         var createdChars = 0

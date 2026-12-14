@@ -77,9 +77,11 @@ class JobSchedulerService(
             }
 
             if ((job.state == "queued" || job.state == "retry") && job.nextRunAt <= now) {
+                if (isWaitingForPreviousShot(job)) continue
                 val lockToken = lockService.tryLock("job:claim:${job.id}", Duration.ofSeconds(15)) ?: continue
                 try {
-                    val claimed = jobService.claimRun(job.id)
+                    val timeout = if (isLocal) LOCAL_TIMEOUT_MS else PROVIDER_TIMEOUT_MS
+                    val claimed = jobService.claimRun(job.id, timeout)
                     if (claimed != null) {
                         notifyJob(claimed)
                         launchInPool(pool, claimed.id) { executeJob(claimed) }
@@ -109,6 +111,17 @@ class JobSchedulerService(
         } finally {
             lockService.unlock(lockKey, token)
         }
+    }
+
+    private fun isWaitingForPreviousShot(job: JobView): Boolean {
+        if (job.kind != "continue" || job.projectId == null || job.shotId == null) return false
+        val shots = projectService.listShots(job.projectId!!)
+        val index = shots.indexOfFirst { it.id == job.shotId }
+        if (index <= 0) return false
+        val prevShot = shots[index - 1]
+        if (jobService.latestVideoForShot(prevShot.id) != null) return false
+        val projectJobs = jobService.listJobsByProject(job.projectId!!)
+        return projectJobs.any { it.shotId == prevShot.id && !DomainConstants.isTerminalState(it.state) }
     }
 
     private fun launchInPool(pool: MutableSet<String>, jobId: String, action: () -> Unit) {
@@ -206,7 +219,13 @@ class JobSchedulerService(
                 mediaProcessor.detectFfmpeg().available,
             )
             if (decision.mode == "blocked") {
-                jobService.complete(job.id, job.generationId, "failed", decision.reason)
+                val prevTitle = shots[index - 1].title
+                val msg = if (localPrev == null && remoteUrl.isNullOrBlank()) {
+                    "上一镜「$prevTitle」尚未生成成片，无法续帧（可修复上一镜后重试，或单镜独立生成）"
+                } else {
+                    decision.reason
+                }
+                jobService.complete(job.id, job.generationId, "failed", msg)
                 notifyJob(jobService.getJob(null, job.id))
                 return
             }

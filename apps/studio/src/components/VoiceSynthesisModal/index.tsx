@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,11 +11,11 @@ import { useStudio } from "../../store";
 import "./index.less";
 
 const EMOTIONS = [
-  { id: "neutral", label: "自然平静" },
+  { id: "neutral", label: "平静" },
   { id: "happy", label: "愉快" },
-  { id: "sad", label: "低落/悲伤" },
-  { id: "angry", label: "愤怒/激烈" },
-  { id: "fearful", label: "紧张/恐惧" },
+  { id: "sad", label: "低落" },
+  { id: "angry", label: "激烈" },
+  { id: "fearful", label: "紧张" },
   { id: "surprised", label: "惊讶" },
 ];
 
@@ -47,7 +47,7 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
   async function handleSubmit() {
     if (!bundle) return;
     if (!text.trim()) {
-      notify("请输入台词或旁白文本", "error");
+      notify("请输入台词", "error");
       return;
     }
     setSubmitting(true);
@@ -61,12 +61,12 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
         appendToTimeline: true,
       });
       await refresh();
-      notify("AI 配音已生成并加入时间线音频轨");
+      notify("配音已加入时间线");
       setText("");
       setTrackName("");
       onClose();
     } catch (error) {
-      notify(error instanceof Error ? error.message : "AI 配音合成失败", "error");
+      notify(error instanceof Error ? error.message : "配音失败", "error");
     } finally {
       setSubmitting(false);
     }
@@ -74,18 +74,15 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => (!nextOpen ? onClose() : undefined)}>
-      <DialogContent className="flex max-h-[86vh] max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[540px]">
+      <DialogContent className="flex max-h-[86vh] max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[500px]">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
-          <DialogTitle className="text-[15px]">AI 多角色配音合成（MiniMax TTS）</DialogTitle>
-          <DialogDescription className="text-xs">
-            合成完成后自动入库并挂载到当前分集时间线的音频轨。
-          </DialogDescription>
+          <DialogTitle className="text-[15px]">AI 配音</DialogTitle>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 py-4">
           {characterAssets.length > 0 ? (
             <div className="field-group">
-              <Label className="text-xs text-muted-foreground">快捷选用剧目角色</Label>
+              <Label className="text-xs text-muted-foreground">角色</Label>
               <div className="tag-list">
                 {characterAssets.map((c) => (
                   <Button
@@ -99,7 +96,6 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
                     }}
                   >
                     {c.name}
-                    {c.voice ? ` (${c.voice.label})` : ""}
                   </Button>
                 ))}
               </div>
@@ -108,10 +104,10 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
 
           <div className="two-col">
             <div className="field-group">
-              <Label className="text-xs text-muted-foreground">音色选择</Label>
+              <Label className="text-xs text-muted-foreground">音色</Label>
               <Select value={voiceId} onValueChange={setVoiceId}>
                 <SelectTrigger size="sm" className="w-full bg-background text-xs">
-                  <SelectValue placeholder="选择音色" />
+                  <SelectValue placeholder="音色" />
                 </SelectTrigger>
                 <SelectContent>
                   {voices.map((v) => (
@@ -124,10 +120,10 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
             </div>
 
             <div className="field-group">
-              <Label className="text-xs text-muted-foreground">表演情绪</Label>
+              <Label className="text-xs text-muted-foreground">情绪</Label>
               <Select value={emotion} onValueChange={setEmotion}>
                 <SelectTrigger size="sm" className="w-full bg-background text-xs">
-                  <SelectValue placeholder="选择情绪" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {EMOTIONS.map((e) => (
@@ -142,17 +138,17 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
 
           <div className="two-col">
             <div className="field-group">
-              <Label className="text-xs text-muted-foreground">音轨名称（可选）</Label>
+              <Label className="text-xs text-muted-foreground">音轨名</Label>
               <Input
                 className="h-8 bg-background text-xs"
-                placeholder="例如：林夏-第1场台词"
+                placeholder="选填"
                 value={trackName}
                 onChange={(e) => setTrackName(e.target.value)}
               />
             </div>
 
             <div className="field-group">
-              <Label className="text-xs text-muted-foreground">语速：{speed.toFixed(1)}x</Label>
+              <Label className="text-xs text-muted-foreground">语速 {speed.toFixed(1)}x</Label>
               <div className="flex h-8 items-center">
                 <Slider
                   min={0.6}
@@ -166,18 +162,18 @@ export function VoiceSynthesisModal({ open, onClose }: { open: boolean; onClose:
           </div>
 
           <div className="field-group">
-            <Label className="text-xs text-muted-foreground">台词 / 旁白文本</Label>
+            <Label className="text-xs text-muted-foreground">台词</Label>
             <Textarea
               className="bg-background text-xs"
               rows={4}
-              placeholder="输入需要配音的台词或旁白内容"
+              placeholder="输入台词或旁白"
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
           </div>
 
           <Button type="button" className="w-full" disabled={submitting} onClick={() => void handleSubmit()}>
-            {submitting ? "正在合成配音..." : "生成配音并加入时间线"}
+            {submitting ? "合成中..." : "生成配音"}
           </Button>
         </div>
       </DialogContent>

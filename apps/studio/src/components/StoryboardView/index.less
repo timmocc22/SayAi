@@ -11,9 +11,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 34px;
+  height: 38px;
   flex-shrink: 0;
-  padding: 0 14px;
+  padding: 0 16px;
   border-top: 1px solid @border-subtle;
   border-bottom: 1px solid @border-subtle;
   background: @bg-surface;
@@ -28,14 +28,14 @@
 }
 
 .storyboard-toolbar-title {
-  font-weight: 500;
+  font-weight: 600;
   color: @text-primary;
 }
 
 .storyboard-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .storyboard-wrap {
@@ -43,7 +43,8 @@
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 10px 14px;
+  padding: 12px 16px;
+  background: @bg-canvas;
 }
 
 .storyboard-strip {
@@ -54,25 +55,27 @@
 }
 
 .shot-card {
-  width: 220px;
+  width: 222px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: 7px;
+  padding: 10px 11px;
   border-radius: @radius-md;
   border: 1px solid @border-subtle;
-  background: @bg-elevated;
+  background: @bg-surface;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
     border-color: @border-strong;
+    background: @bg-elevated;
   }
 
   &.active {
-    border-color: @accent;
-    box-shadow: 0 0 0 1px @accent;
+    border-color: rgba(255, 255, 255, 0.5);
+    background: @bg-elevated;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
   }
 }
 
@@ -85,58 +88,30 @@
 .shot-index {
   font-family: @font-mono;
   font-size: 11px;
-  color: @text-secondary;
+  color: @text-muted;
 }
 
 .shot-title-text {
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 12px;
+  color: @text-primary;
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shot-duration-select {
-  flex-shrink: 0;
-  padding: 1px 2px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  font-family: @font-mono;
-  font-size: 11px;
-  line-height: 14px;
-  color: @text-secondary;
-  cursor: pointer;
-  appearance: none;
-  text-align: right;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
-
-  &:hover,
-  &:focus-visible {
-    border-color: @border-subtle;
-    background: rgba(255, 255, 255, 0.05);
-    color: @text-primary;
-    outline: none;
-  }
-
-  option {
-    background: @bg-elevated;
-    color: @text-primary;
-  }
-}
-
 .shot-mode-pill {
   flex-shrink: 0;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
   border: 1px solid @border-subtle;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.04);
   font-family: @font-mono;
   font-size: 10px;
   line-height: 14px;
   color: @text-secondary;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
 
   &:hover {
     border-color: @border-strong;
@@ -144,17 +119,18 @@
   }
 
   &.is-ken-burns {
-    border-color: rgba(34, 197, 94, 0.35);
-    background: rgba(34, 197, 94, 0.12);
-    color: @ok;
+    border-color: rgba(34, 197, 94, 0.38);
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
   }
 }
 
 .shot-thumb {
   position: relative;
-  height: 84px;
+  height: 82px;
   border-radius: @radius-sm;
-  background: @bg-canvas;
+  background: #0d0f12;
+  border: 1px solid @border-subtle;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -174,8 +150,10 @@
 }
 
 .shot-thumb-ready {
-  color: @ok;
+  color: @accent-warm;
+  font-family: @font-mono;
   font-size: 12px;
+  font-weight: 600;
 }
 
 .shot-running-badge {
@@ -184,10 +162,11 @@
   right: 6px;
   font-size: 10px;
   font-variant-numeric: tabular-nums;
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 2px 7px;
+  border-radius: @radius-pill;
   background: @accent;
-  color: #fff;
+  color: #091118;
+  font-weight: 600;
 }
 
 .shot-prompt-trigger {
@@ -196,16 +175,15 @@
   width: 100%;
   padding: 4px 6px;
   border: 1px solid transparent;
-  border-radius: @radius-sm;
+  border-radius: 7px;
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s ease;
 
   &:hover,
   &:focus-visible {
     background: rgba(255, 255, 255, 0.05);
-    border-color: @border-subtle;
     outline: none;
 
     .shot-prompt-edit-icon {
@@ -216,9 +194,9 @@
 
 .shot-prompt-preview {
   margin: 0;
-  height: 36px;
-  font-size: 12px;
-  line-height: 18px;
+  height: 34px;
+  font-size: 11px;
+  line-height: 17px;
   color: @text-secondary;
   overflow: hidden;
   display: -webkit-box;
@@ -240,11 +218,12 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: 5px;
   background: @bg-elevated;
-  color: @text-secondary;
+  border: 1px solid @border-subtle;
+  color: @text-primary;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s ease;
 }
 
 .shot-card-footer {
@@ -252,8 +231,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  opacity: 0.28;
-  transition: opacity 0.15s;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
 }
 
 .shot-card:hover .shot-card-footer,
@@ -269,7 +248,7 @@
 }
 
 .shot-add-card {
-  width: 120px;
+  width: 116px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -277,18 +256,16 @@
   justify-content: center;
   gap: 6px;
   border-radius: @radius-md;
-  border: 1px dashed @border-strong;
-  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.02);
   color: @text-secondary;
+  font-size: 12px;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    border-color: @accent;
+    border-color: @border-accent;
+    background: rgba(255, 255, 255, 0.05);
     color: @text-primary;
   }
-}
-
-.shot-add-plus {
-  font-size: 22px;
-  line-height: 1;
 }

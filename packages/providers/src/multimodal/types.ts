@@ -58,6 +58,7 @@ export type ScriptBreakdownShot = {
   dialogue?: string;
   dialogueSpeaker?: string;
   dialogueEmotion?: string;
+  sketchSvg?: string;
 };
 
 export type ScriptBreakdownResult =
@@ -67,6 +68,28 @@ export type ScriptBreakdownResult =
       scenes: ScriptBreakdownScene[];
       props: ScriptBreakdownProp[];
       shots: ScriptBreakdownShot[];
+      model: string;
+    }
+  | { ok: false; message: string };
+
+export type DirectorPlan = {
+  title: string;
+  characters: ScriptBreakdownCharacter[];
+  scenes: ScriptBreakdownScene[];
+  props: ScriptBreakdownProp[];
+  shots: ScriptBreakdownShot[];
+};
+
+export type DirectorChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type DirectorPlanChatResult =
+  | {
+      ok: true;
+      reply: string;
+      plan: DirectorPlan;
       model: string;
     }
   | { ok: false; message: string };

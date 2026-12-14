@@ -10,8 +10,8 @@
 .provider-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 13px 15px;
   border-radius: @radius-md;
   border: 1px solid @border-subtle;
   background: @bg-elevated;
@@ -19,7 +19,8 @@
 
 .env-title {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  color: @text-secondary;
 }
 
 .provider-card-head,
@@ -33,13 +34,5 @@
 .provider-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.toggle-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  cursor: pointer;
+  gap: 10px;
 }

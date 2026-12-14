@@ -1,7 +1,7 @@
 import json
 import os
 from typing import Any
-
+from sayai_agent.planner import plan_storyboard
 import httpx
 
 
@@ -134,12 +134,32 @@ def add_shots_to_project(project_id: str, shots: list[dict[str, Any]]) -> dict[s
         {
             "id": s.get("id"),
             "title": s.get("title"),
-            "durationSec": s.get("durationSec"),
+            "durationSec": s.get("durationSec")
         }
         for s in data.get("shots", [])
     ]
     return {"createdCount": len(created), "shots": created}
 
+def create_project(name: str) -> dict[str, Any]:
+    data = _request("POST", "/api/projects", json_body={"name": name.strip()})
+    if "error" in data:
+        return data
+    project = data.get("project", {})
+    return {
+        "id": project.get("id"),
+        "name": project.get("name"),
+        "episodeNumber": project.get("episodeNumber"),
+    }
+
+def plan_storyboard_tool(idea: str, shot_count: int = 4) -> dict[str, Any]:
+    clamped_shots = max(2, min(8, int(shot_count)))
+    try:
+        plan = plan_storyboard(idea=idea, shot_count=clamped_shots, max_retries=1)
+        return plan.model_dump()
+    except Exception as exc:
+        return {
+            "error": f"分镜策划失败：{exc}"
+        }
 
 # 传给大模型的工具说明书，格式遵循 OpenAI / DeepSeek Function Calling 协议
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -158,6 +178,47 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "plan_storyboard",
+            "description": (
+                "根据用户的简短创意，策划分镜方案并返回结构化结果（包含项目标题 name、导播稿、口播稿、场景定义 scenes 和分镜列表 shots）。"
+                "注意：该工具只负责策划，不会自动创建项目或写入数据库；如需保存，请继续调用 create_project 和 add_shots_to_project。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "idea": {
+                        "type": "string",
+                        "description": "用户的视频创意或主题描述。",
+                    },
+                    "shot_count": {
+                        "type": "integer",
+                        "description": "期望规划的分镜数量，范围 2 到 8，默认为 4。",
+                    },
+                },
+                "required": ["idea"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_project",
+            "description": "创建SayAi的空项目",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "新的项目名称"
+                    }
+                },
+                "required": ["name"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_project_detail",
             "description": "根据项目 id 查询项目详情，包括导播稿、口播稿、场景定义、现有分镜和近期任务状态。",
             "parameters": {
@@ -169,8 +230,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     }
                 },
                 "required": ["project_id"],
-            },
-        },
+            }
+        }
     },
     {
         "type": "function",
@@ -221,7 +282,6 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                                     "description": "单镜时长（秒），建议 4 到 15",
                                 },
                             },
-                            "required": ["title", "prompt", "durationSec"],
                         },
                     },
                 },
@@ -233,12 +293,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 
 TOOL_HANDLERS = {
     "list_projects": list_projects,
+    "create_project": create_project,
     "get_project_detail": get_project_detail,
     "list_assets": list_assets,
     "list_providers": list_providers,
     "add_shots_to_project": add_shots_to_project,
+    "plan_storyboard": plan_storyboard_tool,
 }
-
 
 def execute_tool(name: str, raw_arguments: str) -> str:
     handler = TOOL_HANDLERS.get(name)

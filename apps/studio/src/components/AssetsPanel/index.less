@@ -3,34 +3,43 @@
 .assets-gallery {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  height: 100%;
+  gap: 16px;
 }
 
 .gallery-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .section-title {
-  margin: 0 0 2px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
+  color: @text-primary;
 }
 
 .assets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
   align-content: start;
 }
 
 .gallery-empty {
-  padding: 40px 24px;
-  border: 1px dashed @border-subtle;
-  border-radius: @radius-md;
+  padding: 56px 24px;
+  border: 1px dashed @border-strong;
+  border-radius: @radius-lg;
+  background: @bg-surface;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -46,7 +55,8 @@
 .angle-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 
 .angle-thumb {
@@ -75,7 +85,7 @@
   transition: border-color 0.15s ease, transform 0.15s ease;
 
   &:hover {
-    border-color: @accent;
+    border-color: @text-primary;
     transform: scale(1.04);
   }
 }
@@ -85,7 +95,7 @@
   top: 0;
   right: 0;
   border: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(20, 20, 23, 0.78);
   color: #fff;
   width: 16px;
   height: 16px;
@@ -95,7 +105,7 @@
 
 .angle-add {
   height: 48px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: @radius-sm;
   border: 1px dashed @border-strong;
   background: transparent;
@@ -108,20 +118,4 @@
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-}
-
-.pill {
-  border: 1px solid @border-subtle;
-  background: transparent;
-  color: @text-secondary;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  cursor: pointer;
-
-  &.active {
-    background: @accent-soft;
-    border-color: @accent;
-    color: @text-primary;
-  }
 }

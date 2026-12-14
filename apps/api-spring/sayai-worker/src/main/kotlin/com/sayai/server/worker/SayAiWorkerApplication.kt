@@ -1,5 +1,6 @@
 package com.sayai.server.worker
 
+import com.sayai.server.common.util.DotEnvLoader
 import com.sayai.server.config.SayAiProperties
 import com.sayai.server.media.MediaProcessorService
 import org.mybatis.spring.annotation.MapperScan
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component
 class SayAiWorkerApplication
 
 fun main(args: Array<String>) {
+    DotEnvLoader.load()
     SpringApplicationBuilder(SayAiWorkerApplication::class.java)
         .web(WebApplicationType.NONE)
         .run(*args)

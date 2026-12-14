@@ -68,12 +68,13 @@ export const studioApi = {
     request<{ job: Job; generation: Generation }>(`/api/shots/${shotId}/${kind}`, { body: { provider, model } }),
   generateBatch: (
     projectId: string,
-    body: { provider: ProviderId; model?: string; shotIds?: string[]; onlyPending?: boolean },
+    body: { provider: ProviderId; model?: string; shotIds?: string[]; onlyPending?: boolean; chainContinue?: boolean },
   ) =>
     request<{
       submitted: number;
-      items: { shotId: string; jobId: string }[];
+      items: { shotId: string; jobId: string; kind?: string }[];
       skipped: { shotId: string; title: string; reason: string }[];
+      chainContinue?: boolean;
     }>(`/api/projects/${projectId}/generate-batch`, { body }),
   renderStaticShot: (shotId: string) =>
     request<{ job: Job; generation: Generation }>(`/api/shots/${shotId}/render-static`, { method: "POST", body: {} }),

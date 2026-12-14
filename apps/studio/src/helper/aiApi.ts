@@ -1,4 +1,4 @@
-import type { Asset, AudioTrack, Shot } from "../types";
+import type { Asset, AudioTrack, DirectorChatMessage, DirectorPlan, Shot } from "../types";
 import { request } from "../utils";
 
 export type VoicePreset = {
@@ -14,6 +14,12 @@ export type ScriptBreakdownResponse = {
   createdScenesCount: number;
   createdPropsCount: number;
   extractedDialoguesCount: number;
+};
+
+export type DirectorChatResponse = {
+  reply: string;
+  plan: DirectorPlan;
+  model: string;
 };
 
 export const aiApi = {
@@ -40,6 +46,22 @@ export const aiApi = {
       appendToTimeline?: boolean;
     },
   ) => request<{ audio: AudioTrack; model: string }>(`/api/ai/projects/${projectId}/tts`, { body }),
+  directorChat: (body: {
+    message: string;
+    stylePrompt?: string;
+    sourceScript?: string;
+    history?: DirectorChatMessage[];
+    currentPlan?: DirectorPlan | null;
+  }) => request<DirectorChatResponse>("/api/ai/director/chat", { body }),
+  applyDirectorPlan: (
+    projectId: string,
+    body: {
+      directorScript?: string;
+      plan: DirectorPlan;
+      model?: string;
+      replaceExistingEmptyShots?: boolean;
+    },
+  ) => request<ScriptBreakdownResponse>(`/api/ai/projects/${projectId}/apply-plan`, { body }),
   breakdownScript: (projectId: string, script?: string) =>
     request<ScriptBreakdownResponse>(`/api/ai/projects/${projectId}/breakdown`, { body: { script } }),
   importMarkdownScript: (projectId: string, body: { filename: string; content: string }) =>

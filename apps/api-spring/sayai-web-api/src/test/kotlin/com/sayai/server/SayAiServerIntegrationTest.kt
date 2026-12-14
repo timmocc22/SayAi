@@ -8,6 +8,7 @@ import com.sayai.server.media.MediaProcessorService
 import com.sayai.server.provider.ShotPlanCompiler
 import com.sayai.server.provider.adapter.MiniMaxAdapter
 import com.sayai.server.provider.adapter.SeedanceAdapter
+import com.sayai.server.provider.multimodal.MiniMaxMultimodalClient
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -215,6 +216,116 @@ class SayAiServerIntegrationTest @Autowired constructor(
 
         val blocked = ShotPlanCompiler.decideContinuation(seedanceAdapter, null, hasLocalVideo = false, ffmpegAvailable = true)
         assertThat(blocked.mode).isEqualTo("blocked")
+    }
+
+    @Test
+    fun shouldParseDirectorPlanAndApplyPlanReplacingEmptyPlaceholderShot() {
+        val parsed = MiniMaxMultimodalClient.parseDirectorPlanResponse(
+            """
+            {
+              "reply": "已按要求拆出 2 个镜头，并补充角色与场景。",
+              "title": "布偶猫大战小丑",
+              "characters": [
+                {"name": "布偶猫", "description": "蓝眼长毛布偶猫，戴红色披风", "voiceId": "female-shaonv", "voiceSuggestion": "灵动俏皮", "voiceSpeed": 1.0},
+                {"name": "小丑", "description": "夸张彩妆与紫色礼服", "voiceId": "male-qn-badao", "voiceSuggestion": "低沉戏谑", "voiceSpeed": 1.0}
+              ],
+              "scenes": [
+                {"name": "马戏团帐篷", "description": "聚光灯交错的昏暗舞台", "timeOfDay": "夜", "lighting": "聚光灯强对比", "ambience": "风声与幕布轻响"}
+              ],
+              "props": [
+                {"name": "魔法礼帽", "description": "冒出彩带与纸牌的黑色礼帽"}
+              ],
+              "shots": [
+                {
+                  "title": "帐篷对峙",
+                  "prompt": "广角俯拍马戏团中央，布偶猫竖起尾巴凝视舞台另一端的小丑",
+                  "durationSec": 5,
+                  "motionMode": "ken_burns",
+                  "cameraMove": "push",
+                  "cameraSpeed": "slow",
+                  "cameraAmplitude": "medium",
+                  "characters": ["布偶猫", "小丑"],
+                  "sceneName": "马戏团帐篷",
+                  "props": ["魔法礼帽"],
+                  "dialogueSpeaker": "小丑",
+                  "dialogueEmotion": "happy",
+                  "dialogue": "欢迎来到我的舞台！"
+                },
+                {
+                  "title": "飞扑交锋",
+                  "prompt": "中景高速跟拍，布偶猫腾空跃起挥爪拍飞空中纸牌",
+                  "durationSec": 4,
+                  "motionMode": "video",
+                  "cameraMove": "orbit",
+                  "cameraSpeed": "fast",
+                  "cameraAmplitude": "large",
+                  "characters": ["布偶猫"],
+                  "sceneName": "马戏团帐篷",
+                  "props": ["魔法礼帽"],
+                  "dialogue": ""
+                }
+              ]
+            }
+            """.trimIndent(),
+            model = "MiniMax-M3.1-Flash",
+        )
+        assertThat(parsed).isNotNull
+        assertThat(parsed!!.ok).isTrue()
+        assertThat(parsed.plan!!.title).isEqualTo("布偶猫大战小丑")
+        assertThat(parsed.plan!!.shots).hasSize(2)
+        assertThat(parsed.plan!!.shots[0].motionMode).isEqualTo("ken_burns")
+        assertThat(parsed.plan!!.shots[1].motionMode).isEqualTo("video")
+
+        val reg = postJson(
+            "/api/auth/register",
+            body = mapOf("email" to "planner@example.com", "username" to "Planner", "password" to "planner123"),
+        )
+        val token = reg.path("token").asText()
+        val seriesRes = postJson(
+            "/api/series",
+            token = token,
+            body = mapOf("name" to "布偶猫大战小丑"),
+        )
+        val projectId = seriesRes.path("episode").path("id").asText()
+
+        val applied = postJson(
+            "/api/ai/projects/$projectId/apply-plan",
+            token = token,
+            body = mapOf(
+                "directorScript" to "布偶猫大战小丑原稿",
+                "plan" to parsed.plan,
+                "model" to parsed.model,
+                "replaceExistingEmptyShots" to true,
+            ),
+        )
+        assertThat(applied.path("createdShotsCount").asInt()).isEqualTo(2)
+        assertThat(applied.path("createdCharactersCount").asInt()).isEqualTo(2)
+        assertThat(applied.path("createdScenesCount").asInt()).isEqualTo(1)
+        assertThat(applied.path("createdPropsCount").asInt()).isEqualTo(1)
+        assertThat(applied.path("extractedDialoguesCount").asInt()).isEqualTo(1)
+
+        val bundleMvc = mockMvc.perform(
+            get("/api/projects/$projectId").header(HttpHeaders.AUTHORIZATION, "Bearer $token"),
+        ).andExpect(status().isOk).andReturn()
+        val bundle = JsonUtils.mapper.readTree(bundleMvc.response.contentAsString)
+        // 默认的空白“分镜 1”已被替换，只保留方案中的 2 个镜头
+        assertThat(bundle.path("shots").size()).isEqualTo(2)
+        assertThat(bundle.path("shots").get(0).path("title").asText()).isEqualTo("帐篷对峙")
+        assertThat(bundle.path("shots").get(0).path("motionMode").asText()).isEqualTo("ken_burns")
+        assertThat(bundle.path("shots").get(1).path("title").asText()).isEqualTo("飞扑交锋")
+        assertThat(bundle.path("project").path("directorScript").asText()).isEqualTo("布偶猫大战小丑原稿")
+    }
+
+    @Test
+    fun shouldTranslateTechnicalUpstreamErrorsToFriendlyChinese() {
+        assertThat(MiniMaxMultimodalClient.formatFriendlyError("insufficient balance", "MiniMax", 1008))
+            .contains("余额或额度不足")
+        assertThat(MiniMaxMultimodalClient.formatFriendlyError("The model \"MiniMax-Text-01\" is no longer available.", "MiniMax", 2069))
+            .contains("模型暂不可用")
+        assertThat(MiniMaxMultimodalClient.formatFriendlyError("invalid api key", "DeepSeek"))
+            .contains("密钥无效或已过期")
+        assertThat(MiniMaxMultimodalClient.isModelUnavailable("insufficient balance", 1008)).isFalse()
+        assertThat(MiniMaxMultimodalClient.isModelUnavailable("The model is no longer available", 2069)).isTrue()
     }
 
     private fun postJson(

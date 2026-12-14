@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { toast as sonnerToast } from "sonner";
-import { buildDraftFromBundle, studioApi, subscribeStudioEvents } from "../helper";
+import { aiApi, buildDraftFromBundle, studioApi, subscribeStudioEvents } from "../helper";
 import type {
   AppRoute,
   Asset,
@@ -12,6 +12,7 @@ import type {
   CameraSpeed,
   DeletedShotRecord,
   DeliverySpec,
+  DirectorSession,
   HubTab,
   LeftTab,
   Project,
@@ -50,6 +51,7 @@ export type StudioState = {
   leftTab: LeftTab;
   bottomTab: BottomTab;
   settingsOpen: boolean;
+  loginOpen: boolean;
   jobsOpen: boolean;
   historyOpen: boolean;
   dirty: boolean;
@@ -57,6 +59,10 @@ export type StudioState = {
   toast: ToastMessage | null;
   deletedShotStack: DeletedShotRecord[];
   restoringShot: boolean;
+  directorSession: DirectorSession | null;
+  directorSessionMinimized: boolean;
+  directorBusy: boolean;
+  directorCommitting: boolean;
   timer: number;
   unsubscribeEvents: (() => void) | null;
 
@@ -121,6 +127,7 @@ export type StudioState = {
   setLeftTab: (tab: LeftTab) => void;
   setBottomTab: (tab: BottomTab) => void;
   setSettingsOpen: (open: boolean) => void;
+  setLoginOpen: (open: boolean) => void;
   setJobsOpen: (open: boolean) => void;
   setHistoryOpen: (open: boolean) => void;
   notify: (
@@ -148,7 +155,7 @@ export type StudioState = {
   moveShot: (id: string, dir: number) => Promise<void>;
 
   generate: (shotId: string, kind: "generate" | "continue") => Promise<void>;
-  generateBatch: (options?: { onlyPending?: boolean }) => Promise<void>;
+  generateBatch: (options?: { onlyPending?: boolean; chainContinue?: boolean }) => Promise<void>;
   renderStatic: (shotId: string) => Promise<void>;
   deliver: (generationId: string, scale: boolean, interpolate: boolean) => Promise<void>;
   chooseGeneration: (shotId: string, generationId: string) => Promise<void>;
@@ -175,11 +182,58 @@ export type StudioState = {
   restoreHistory: (historyId: string) => Promise<void>;
   saveProviderSettings: (id: ProviderId, input: ProviderSettingsInput) => Promise<void>;
   refresh: () => Promise<void>;
+
+  sendDirectorMessage: (input: {
+    message: string;
+    displayText?: string;
+    stylePrompt?: string;
+    sourceScriptOverride?: string;
+  }) => Promise<boolean>;
+  updateDirectorPlanTitle: (title: string) => void;
+  setDirectorSessionMinimized: (minimized: boolean) => void;
+  resetDirectorSession: () => void;
+  commitDirectorPlanAndGenerate: (opts: {
+    targetSeriesId: string | null;
+    stylePrompt: string;
+    delivery: DeliverySpec;
+  }) => Promise<boolean>;
+  autoGenerateCurrentProject: () => Promise<void>;
 };
 
 let refreshDebounce = 0;
 let toastSeq = 0;
 let toastTimer = 0;
+let bootRetryTimer = 0;
+
+const DIRECTOR_SESSION_STORAGE_KEY = "sayai-director-session:v1";
+
+function loadStoredDirectorState(): { session: DirectorSession | null; minimized: boolean } {
+  try {
+    const raw = localStorage.getItem(DIRECTOR_SESSION_STORAGE_KEY);
+    if (!raw) return { session: null, minimized: false };
+    const parsed = JSON.parse(raw) as { session?: DirectorSession | null; minimized?: boolean };
+    if (parsed?.session && Array.isArray(parsed.session.messages)) {
+      return { session: parsed.session, minimized: Boolean(parsed.minimized) };
+    }
+  } catch {
+    /* ignore malformed storage */
+  }
+  return { session: null, minimized: false };
+}
+
+function saveStoredDirectorState(session: DirectorSession | null, minimized: boolean): void {
+  try {
+    if (!session) {
+      localStorage.removeItem(DIRECTOR_SESSION_STORAGE_KEY);
+    } else {
+      localStorage.setItem(DIRECTOR_SESSION_STORAGE_KEY, JSON.stringify({ session, minimized }));
+    }
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+const initialDirectorState = loadStoredDirectorState();
 
 export const useStudio = create<StudioState>((set, get) => ({
   route: "hub",
@@ -200,6 +254,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   leftTab: "script",
   bottomTab: "storyboard",
   settingsOpen: false,
+  loginOpen: false,
   jobsOpen: false,
   historyOpen: false,
   dirty: false,
@@ -207,6 +262,10 @@ export const useStudio = create<StudioState>((set, get) => ({
   toast: null,
   deletedShotStack: [],
   restoringShot: false,
+  directorSession: initialDirectorState.session,
+  directorSessionMinimized: initialDirectorState.minimized,
+  directorBusy: false,
+  directorCommitting: false,
   timer: 0,
   unsubscribeEvents: null,
 
@@ -228,38 +287,47 @@ export const useStudio = create<StudioState>((set, get) => ({
   },
 
   async boot() {
-    const [health, listed, seriesRes, assetsRes, presetsRes] = await Promise.all([
-      studioApi.getHealth(),
-      studioApi.listProjects(),
-      studioApi.listSeries(),
-      studioApi.listAssets(),
-      studioApi.listPresets(),
-    ]);
-    const defaultProvider = health.providers.find((p) => p.configured) || health.providers[0];
-    const globalStyles = assetsRes.assets.filter((asset) => asset.kind === "style" && asset.seriesId === null);
-    set({
-      health,
-      projects: listed.projects,
-      seriesList: seriesRes.series,
-      globalStyles,
-      promptPresets: presetsRes.prompts,
-      cameraPresets: presetsRes.cameras,
-      provider: defaultProvider?.id || "seedance",
-      model: defaultProvider?.model || "doubao-seedance-2-0-260128",
-    });
+    window.clearTimeout(bootRetryTimer);
+    try {
+      const [health, listed, seriesRes, assetsRes, presetsRes] = await Promise.all([
+        studioApi.getHealth(),
+        studioApi.listProjects(),
+        studioApi.listSeries(),
+        studioApi.listAssets(),
+        studioApi.listPresets(),
+      ]);
+      const defaultProvider = health.providers.find((p) => p.configured) || health.providers[0];
+      const globalStyles = assetsRes.assets.filter((asset) => asset.kind === "style" && asset.seriesId === null);
+      set({
+        health,
+        projects: listed.projects,
+        seriesList: seriesRes.series,
+        globalStyles,
+        promptPresets: presetsRes.prompts,
+        cameraPresets: presetsRes.cameras,
+        provider: defaultProvider?.id || "seedance",
+        model: defaultProvider?.model || "doubao-seedance-2-0-260128",
+      });
 
-    get().unsubscribeEvents?.();
-    const unsub = subscribeStudioEvents((event) => {
-      if (event.type === "connected") return;
-      window.clearTimeout(refreshDebounce);
-      refreshDebounce = window.setTimeout(() => {
-        void get().refresh().catch(() => {});
-      }, 180);
-    });
-    set({ unsubscribeEvents: unsub });
+      get().unsubscribeEvents?.();
+      const unsub = subscribeStudioEvents((event) => {
+        if (event.type === "connected") return;
+        window.clearTimeout(refreshDebounce);
+        refreshDebounce = window.setTimeout(() => {
+          void get().refresh().catch(() => {});
+        }, 180);
+      });
+      set({ unsubscribeEvents: unsub });
+    } catch {
+      // 后端重启期间自动重试，避免页面停留在空列表
+      bootRetryTimer = window.setTimeout(() => {
+        void get().boot();
+      }, 2000);
+    }
   },
 
   dispose() {
+    window.clearTimeout(bootRetryTimer);
     get().unsubscribeEvents?.();
     set({ unsubscribeEvents: null });
   },
@@ -473,6 +541,10 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   setSettingsOpen(settingsOpen) {
     set({ settingsOpen });
+  },
+
+  setLoginOpen(loginOpen) {
+    set({ loginOpen });
   },
 
   setJobsOpen(jobsOpen) {
@@ -738,17 +810,23 @@ export const useStudio = create<StudioState>((set, get) => ({
     await get().flush();
     const { bundle, provider, model } = get();
     if (!bundle) return;
+    const chainContinue = options?.chainContinue !== false;
     try {
       const result = await studioApi.generateBatch(bundle.project.id, {
         provider,
         model: model || undefined,
         onlyPending: options?.onlyPending !== false,
+        chainContinue,
       });
       await get().refresh();
       const missingKeyframe = result.skipped.filter((item) => item.reason === "缺少首帧定妆图").length;
       if (result.submitted > 0) {
         const extra = missingKeyframe > 0 ? `，另有 ${missingKeyframe} 个 2.5D 分镜因缺少首帧已跳过` : "";
-        get().notify(`已并发提交 ${result.submitted} 个分镜任务（后台最多 4 路云端 + 2 路本地并行${extra}）`);
+        if (chainContinue) {
+          get().notify(`已按顺序提交 ${result.submitted} 个续帧分镜（上一镜完成后将自动抽尾帧续作下一镜${extra}）`);
+        } else {
+          get().notify(`已并发提交 ${result.submitted} 个独立分镜任务（后台最多 4 路云端 + 2 路本地并行${extra}）`);
+        }
       } else if (missingKeyframe > 0) {
         get().notify(`有 ${missingKeyframe} 个 2.5D 分镜缺少首帧定妆图，请先生成或上传首帧`, "error");
       } else {
@@ -919,5 +997,233 @@ export const useStudio = create<StudioState>((set, get) => ({
       }
       return { ...common, bundle: next };
     });
+  },
+
+  async sendDirectorMessage(input) {
+    const message = input.message.trim();
+    if (!message || get().directorBusy || get().directorCommitting) return false;
+
+    const prevSession = get().directorSession;
+    const sourceScript = prevSession?.sourceScript || input.sourceScriptOverride?.trim() || message;
+    const history = (prevSession?.messages ?? [])
+      .filter((m) => !m.isError)
+      .map((m) => ({ role: m.role, content: m.content }));
+    const userMsg = {
+      id: crypto.randomUUID(),
+      role: "user" as const,
+      content: (input.displayText?.trim() || message),
+    };
+
+    const nextSession: DirectorSession = {
+      sourceScript,
+      messages: [...(prevSession?.messages ?? []), userMsg],
+      plan: prevSession?.plan ?? null,
+      model: prevSession?.model ?? null,
+    };
+    saveStoredDirectorState(nextSession, false);
+    set({
+      directorBusy: true,
+      directorSessionMinimized: false,
+      directorSession: nextSession,
+    });
+
+    try {
+      const res = await aiApi.directorChat({
+        message,
+        stylePrompt: input.stylePrompt,
+        sourceScript,
+        history,
+        currentPlan: prevSession?.plan ?? null,
+      });
+
+      const totalSec = res.plan.shots.reduce((sum, s) => sum + s.durationSec, 0);
+      const summaryParts = [`${res.plan.shots.length} 镜`, `约 ${totalSec}s`];
+      if (res.plan.characters.length > 0) summaryParts.push(`${res.plan.characters.length} 角色`);
+      if (res.plan.scenes.length > 0) summaryParts.push(`${res.plan.scenes.length} 场景`);
+      if (res.plan.props.length > 0) summaryParts.push(`${res.plan.props.length} 道具`);
+
+      const assistantMsg = {
+        id: crypto.randomUUID(),
+        role: "assistant" as const,
+        content: res.reply,
+        model: res.model,
+        planSummary: summaryParts.join(" · "),
+      };
+
+      set((state) => {
+        if (!state.directorSession) return state;
+        const updated: DirectorSession = {
+          ...state.directorSession,
+          messages: [...state.directorSession.messages, assistantMsg],
+          plan: res.plan,
+          model: res.model,
+        };
+        saveStoredDirectorState(updated, state.directorSessionMinimized);
+        return { directorSession: updated };
+      });
+      return true;
+    } catch (error) {
+      const errText = error instanceof Error ? error.message : "分镜方案生成失败，请稍后重试";
+      get().notify(errText, "error");
+      set((state) => {
+        if (!state.directorSession) return state;
+        const updated: DirectorSession = {
+          ...state.directorSession,
+          messages: [
+            ...state.directorSession.messages,
+            {
+              id: crypto.randomUUID(),
+              role: "assistant" as const,
+              content: `本次生成未成功：${errText}`,
+              isError: true,
+            },
+          ],
+        };
+        saveStoredDirectorState(updated, state.directorSessionMinimized);
+        return { directorSession: updated };
+      });
+      return false;
+    } finally {
+      set({ directorBusy: false });
+    }
+  },
+
+  updateDirectorPlanTitle(title) {
+    set((state) => {
+      if (!state.directorSession?.plan) return state;
+      const updated: DirectorSession = {
+        ...state.directorSession,
+        plan: {
+          ...state.directorSession.plan,
+          title,
+        },
+      };
+      saveStoredDirectorState(updated, state.directorSessionMinimized);
+      return { directorSession: updated };
+    });
+  },
+
+  setDirectorSessionMinimized(minimized) {
+    saveStoredDirectorState(get().directorSession, minimized);
+    set({ directorSessionMinimized: minimized });
+  },
+
+  resetDirectorSession() {
+    if (get().directorBusy || get().directorCommitting) return;
+    saveStoredDirectorState(null, false);
+    set({ directorSession: null, directorSessionMinimized: false });
+  },
+
+  async commitDirectorPlanAndGenerate(opts) {
+    const session = get().directorSession;
+    if (!session?.plan || session.plan.shots.length === 0 || get().directorBusy || get().directorCommitting) {
+      return false;
+    }
+
+    set({ directorCommitting: true });
+    try {
+      const planTitle = session.plan.title.trim() || session.sourceScript.split(/[\n。！？!?]/)[0].trim().slice(0, 18) || "新剧目";
+      let projectId: string | null = null;
+
+      if (opts.targetSeriesId) {
+        const targetSeries = get().seriesList.find((s) => s.id === opts.targetSeriesId);
+        const epName = planTitle || `第 ${(targetSeries?.episodes.length ?? 0) + 1} 集`;
+        const created = await studioApi.createEpisode(opts.targetSeriesId, epName);
+        projectId = created.project.id;
+      } else {
+        const created = await studioApi.createSeries({
+          name: planTitle,
+          stylePrompt: opts.stylePrompt,
+          defaultDelivery: opts.delivery,
+        });
+        projectId = created.episode.id;
+      }
+
+      if (!projectId) return false;
+
+      await aiApi.applyDirectorPlan(projectId, {
+        directorScript: session.sourceScript,
+        plan: { ...session.plan, title: planTitle },
+        model: session.model ?? undefined,
+        replaceExistingEmptyShots: true,
+      });
+
+      const [seriesRes, listed] = await Promise.all([studioApi.listSeries(), studioApi.listProjects()]);
+      set({ seriesList: seriesRes.series, projects: listed.projects });
+
+      await get().openProject(projectId);
+      saveStoredDirectorState(null, false);
+      set({ activeView: "storyboard", directorSession: null, directorSessionMinimized: false });
+
+      // 跳转完成后在后台自动触发所有分镜生成（AI 视频 + 2.5D 补首帧与渲染）
+      void get().autoGenerateCurrentProject();
+      return true;
+    } catch (error) {
+      get().notify(error instanceof Error ? error.message : "创建分镜失败", "error");
+      return false;
+    } finally {
+      set({ directorCommitting: false });
+    }
+  },
+
+  async autoGenerateCurrentProject() {
+    const bundle = get().bundle;
+    if (!bundle || bundle.shots.length === 0) return;
+
+    const projectId = bundle.project.id;
+    const { health, provider, model } = get();
+    const providers = health?.providers ?? [];
+    const currentProviderInfo = providers.find((p) => p.id === provider);
+    const effectiveProviderInfo = currentProviderInfo?.configured
+      ? currentProviderInfo
+      : providers.find((p) => p.configured) ?? currentProviderInfo;
+    const effectiveProvider = effectiveProviderInfo?.id ?? provider;
+    const effectiveModel =
+      effectiveProvider === provider
+        ? model || effectiveProviderInfo?.model || undefined
+        : effectiveProviderInfo?.model || undefined;
+
+    if (effectiveProvider && effectiveProvider !== provider) {
+      set({ provider: effectiveProvider, model: effectiveModel || "" });
+    }
+
+    const videoShotIds = bundle.shots.filter((s) => s.motionMode !== "ken_burns").map((s) => s.id);
+    const kenBurnsMissingIds = bundle.shots
+      .filter((s) => s.motionMode === "ken_burns" && !s.keyframePath)
+      .map((s) => s.id);
+
+    // 先为缺失首帧的 2.5D 分镜补齐首帧，保证整条分镜链能按顺序无缝续帧
+    if (kenBurnsMissingIds.length > 0) {
+      get().notify(`正在为 ${kenBurnsMissingIds.length} 个 2.5D 分镜自动补齐首帧，完成后将按顺序续帧生成...`);
+      try {
+        await aiApi.batchGenerateKeyframes(projectId, {
+          shotIds: kenBurnsMissingIds,
+          onlyMissing: true,
+        });
+        await get().refresh();
+      } catch (error) {
+        get().notify(error instanceof Error ? error.message : "2.5D 分镜自动补首帧失败", "error");
+      }
+    }
+
+    if (videoShotIds.length > 0 && !effectiveProviderInfo?.configured) {
+      get().notify("分镜已创建，但尚未配置视频供应商密钥，请在设置中配置后批量生成", "error");
+      return;
+    }
+
+    try {
+      const res = await studioApi.generateBatch(projectId, {
+        provider: effectiveProvider,
+        model: effectiveModel,
+        onlyPending: true,
+        chainContinue: true,
+      });
+      await get().refresh();
+      if (res.submitted > 0) {
+        get().notify(`已按顺序提交 ${res.submitted} 个分镜（镜 1 完成后自动抽尾帧续作后续镜头）`);
+      }
+    } catch (error) {
+      get().notify(error instanceof Error ? error.message : "自动提交续帧生成失败", "error");
+    }
   },
 }));

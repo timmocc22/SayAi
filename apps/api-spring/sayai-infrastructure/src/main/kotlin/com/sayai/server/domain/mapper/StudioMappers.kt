@@ -71,9 +71,9 @@ interface JobMapper : BaseMapper<JobEntity> {
     @Update("UPDATE jobs SET state = CASE WHEN provider_task_id IS NOT NULL THEN 'polling' ELSE 'queued' END, next_run_at = #{now}, updated_at = #{now} WHERE state = 'running'")
     fun resetInterrupted(@Param("now") now: Long): Int
 
-    // 乐观条件更新保证多节点同时扫描队列时只有一个执行器能推进为 running
-    @Update("UPDATE jobs SET state = 'running', attempt = attempt + 1, updated_at = #{now} WHERE id = #{id} AND state IN ('queued', 'retry') AND next_run_at <= #{now}")
-    fun claimRun(@Param("id") id: String, @Param("now") now: Long): Int
+    // 乐观条件更新保证多节点同时扫描队列时只有一个执行器能推进为 running，同时顺延排队后的超时时间
+    @Update("UPDATE jobs SET state = 'running', attempt = attempt + 1, timeout_at = CASE WHEN timeout_at < #{newTimeoutAt} THEN #{newTimeoutAt} ELSE timeout_at END, updated_at = #{now} WHERE id = #{id} AND state IN ('queued', 'retry') AND next_run_at <= #{now}")
+    fun claimRun(@Param("id") id: String, @Param("now") now: Long, @Param("newTimeoutAt") newTimeoutAt: Long): Int
 
     @Update("UPDATE jobs SET poll_after = #{nextPollAfter}, updated_at = #{now} WHERE id = #{id} AND state = 'polling' AND poll_after <= #{now}")
     fun claimPoll(@Param("id") id: String, @Param("now") now: Long, @Param("nextPollAfter") nextPollAfter: Long): Int

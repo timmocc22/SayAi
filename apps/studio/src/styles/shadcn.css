@@ -25,31 +25,31 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 :root,
 .dark {
-  --background: #0c0d10;
-  --foreground: #eceef2;
-  --card: #14161b;
-  --card-foreground: #eceef2;
-  --popover: #1b1e25;
-  --popover-foreground: #eceef2;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #1b1e25;
-  --secondary-foreground: #eceef2;
-  --muted: #242832;
-  --muted-foreground: #9aa2b2;
-  --accent: #242832;
-  --accent-foreground: #eceef2;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #131317;
+  --card-foreground: #fafafa;
+  --popover: #18181d;
+  --popover-foreground: #fafafa;
+  --primary: #ffffff;
+  --primary-foreground: #09090b;
+  --secondary: #1b1b21;
+  --secondary-foreground: #fafafa;
+  --muted: #222229;
+  --muted-foreground: #a1a1aa;
+  --accent: #25252d;
+  --accent-foreground: #fafafa;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #262a34;
-  --input: #363c4a;
-  --ring: #3b82f6;
-  --radius: 0.5rem;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(255, 255, 255, 0.35);
+  --radius: 0.625rem;
 }
 
 @layer base {

@@ -164,8 +164,10 @@ class JobService(
         jobMapper.resetInterrupted(System.currentTimeMillis())
     }
 
-    fun claimRun(jobId: String): JobView? =
-        if (jobMapper.claimRun(jobId, System.currentTimeMillis()) > 0) getJob(null, jobId) else null
+    fun claimRun(jobId: String, timeoutMs: Long = JobSchedulerService.PROVIDER_TIMEOUT_MS): JobView? {
+        val now = System.currentTimeMillis()
+        return if (jobMapper.claimRun(jobId, now, now + timeoutMs) > 0) getJob(null, jobId) else null
+    }
 
     fun claimPoll(jobId: String, intervalMs: Long): Boolean {
         val now = System.currentTimeMillis()

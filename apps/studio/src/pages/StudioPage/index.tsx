@@ -2,10 +2,12 @@ import {
   HistoryModal,
   InspectorPanel,
   JobsDrawer,
+  LoginModal,
   MonitorStage,
   PrepWorkspace,
   SeriesHub,
   SettingsModal,
+  SideRail,
   StoryboardView,
   TimelineView,
   TopBar,
@@ -23,35 +25,40 @@ export function StudioPage() {
   const dismissToast = useStudio((s) => s.dismissToast);
 
   return (
-    <div className="studio-root">
-      <TopBar />
+    <div className="studio-shell">
+      <SideRail />
 
-      {route === "hub" ? (
-        <SeriesHub />
-      ) : activeView === "prep" ? (
-        <PrepWorkspace />
-      ) : activeView === "storyboard" ? (
-        <div className="storyboard-layout">
-          <main className="stage-column">
-            <MonitorStage />
-            <section className="storyboard-dock">
-              <StoryboardView />
-            </section>
-          </main>
-          <InspectorPanel />
-        </div>
-      ) : (
-        <div className="timeline-layout">
-          <div className="timeline-monitor">
-            <MonitorStage />
+      <div className="studio-main">
+        <TopBar />
+
+        {route === "hub" ? (
+          <SeriesHub />
+        ) : activeView === "prep" ? (
+          <PrepWorkspace />
+        ) : activeView === "storyboard" ? (
+          <div className="storyboard-layout">
+            <main className="stage-column">
+              <MonitorStage />
+              <section className="storyboard-dock">
+                <StoryboardView />
+              </section>
+            </main>
+            <InspectorPanel />
           </div>
-          <section className="timeline-dock">
-            <TimelineView />
-          </section>
-        </div>
-      )}
+        ) : (
+          <div className="timeline-layout">
+            <div className="timeline-monitor">
+              <MonitorStage />
+            </div>
+            <section className="timeline-dock">
+              <TimelineView />
+            </section>
+          </div>
+        )}
+      </div>
 
       <SettingsModal />
+      <LoginModal />
       <JobsDrawer />
       <HistoryModal />
 

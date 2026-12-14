@@ -35,7 +35,7 @@ export const minimaxAdapter: ProviderAdapter = {
   },
 
   resolveOrigin({ baseUrl }) {
-    return (baseUrl || this.defaultBaseUrl || "").replace(/\/+$/, "") || null;
+    return (baseUrl || this.defaultBaseUrl || "").trim().replace(/\/+$/, "").replace(/\/v[12]$/i, "") || null;
   },
 
   resolveDurationRange() {

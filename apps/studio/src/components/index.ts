@@ -1,4 +1,5 @@
 export { BrandMark } from "./BrandMark";
+export { SideRail } from "./SideRail";
 export { TopBar } from "./TopBar";
 export { SeriesHub } from "./SeriesHub";
 export { PrepWorkspace } from "./PrepWorkspace";
@@ -15,6 +16,7 @@ export { InspectorPanel } from "./InspectorPanel";
 export { StoryboardView } from "./StoryboardView";
 export { TimelineView } from "./TimelineView";
 export { SettingsModal } from "./SettingsModal";
+export { LoginModal } from "./LoginModal";
 export { JobsDrawer } from "./JobsDrawer";
 export { HistoryModal } from "./HistoryModal";
 export { ImagePreviewModal } from "./ImagePreviewModal";

@@ -18,13 +18,13 @@ const AUTO_CAMERA_VALUE = "__auto__";
 const DEFAULT_VARIANT_VALUE = "__default__";
 
 const DELIVERY_OPTIONS = [
-  { label: "480p 极速试拍 (省钱最快)", width: 854, height: 480, fps: 30 },
-  { label: "480p 竖屏极速试拍 (省钱最快)", width: 480, height: 854, fps: 30 },
-  { label: "720p 快捷试拍 (MiniMax 768P)", width: 1280, height: 720, fps: 30 },
-  { label: "720p 竖屏快拍 (MiniMax 768P)", width: 720, height: 1280, fps: 30 },
-  { label: "1080p 横屏精修 (MiniMax 2K)", width: 1920, height: 1080, fps: 30 },
-  { label: "1080p 竖屏漫剧 (MiniMax 2K)", width: 1080, height: 1920, fps: 30 },
-  { label: "1:1 方形 1080p", width: 1080, height: 1080, fps: 30 },
+  { label: "480p 横屏", width: 854, height: 480, fps: 30 },
+  { label: "480p 竖屏", width: 480, height: 854, fps: 30 },
+  { label: "720p 横屏", width: 1280, height: 720, fps: 30 },
+  { label: "720p 竖屏", width: 720, height: 1280, fps: 30 },
+  { label: "1080p 横屏", width: 1920, height: 1080, fps: 30 },
+  { label: "1080p 竖屏", width: 1080, height: 1920, fps: 30 },
+  { label: "1:1 方形", width: 1080, height: 1080, fps: 30 },
 ];
 
 export function InspectorPanel() {
@@ -54,7 +54,7 @@ export function InspectorPanel() {
   if (!shot) {
     return (
       <aside className="inspector-panel">
-        <div className="inspector-empty">请在下方分镜板中选择一个分镜。</div>
+        <div className="inspector-empty">选择分镜</div>
       </aside>
     );
   }
@@ -63,9 +63,9 @@ export function InspectorPanel() {
   const boundAssets = bundle.assets.filter((a) => shot.assetIds.includes(a.id));
   const unboundAssets = bundle.assets.filter((a) => !shot.assetIds.includes(a.id));
   const deliveryKey = `${bundle.project.delivery.width}x${bundle.project.delivery.height}`;
-  const moveLabel = CAMERA_MOVES.find((m) => m.id === camera?.move)?.label || "自动运镜";
+  const moveLabel = CAMERA_MOVES.find((m) => m.id === camera?.move)?.label || "自动";
   const shortSide = Math.min(bundle.project.delivery.width, bundle.project.delivery.height);
-  const qualityTag = shortSide <= 540 ? "480p 极速" : shortSide <= 768 ? "快拍" : "高清";
+  const qualityTag = shortSide <= 540 ? "480p" : shortSide <= 768 ? "720p" : "1080p";
 
   return (
     <aside className="inspector-panel">
@@ -85,7 +85,7 @@ export function InspectorPanel() {
 
           <div className="field-group">
             <div className="field-header">
-              <Label className="text-xs text-muted-foreground">画面提示词</Label>
+              <Label className="text-xs text-muted-foreground">提示词</Label>
               {promptPresets.length > 0 ? (
                 <Select
                   value=""
@@ -95,15 +95,15 @@ export function InspectorPanel() {
                     const current = shot.prompt.trim();
                     const nextPrompt = current ? `${current}，${preset.content}` : preset.content;
                     patchShot(shot.id, { prompt: nextPrompt });
-                    notify(`已插入提示词模板「${preset.name}」`);
+                    notify(`已插入「${preset.name}」`);
                   }}
                 >
                   <SelectTrigger
-                    aria-label="插入提示词模板"
+                    aria-label="插入提示词"
                     size="sm"
-                    className="h-7 w-auto border-0 bg-transparent px-2 text-xs text-primary shadow-none hover:bg-accent/60"
+                    className="h-6 w-auto border-0 bg-transparent px-1.5 text-xs text-[#e4e4e7] shadow-none hover:bg-white/[0.07]"
                   >
-                    <SelectValue placeholder="+ 插入模板" />
+                    <SelectValue placeholder="+ 模板" />
                   </SelectTrigger>
                   <SelectContent position="popper" align="end">
                     {promptPresets.map((preset) => (
@@ -116,9 +116,9 @@ export function InspectorPanel() {
               ) : null}
             </div>
             <Textarea
-              className="bg-background text-xs"
+              className="min-h-[112px] bg-background text-xs leading-relaxed"
               rows={4}
-              placeholder="描述本镜头的动作、表情、构图与光影变化"
+              placeholder="画面提示词"
               value={shot.prompt}
               onChange={(event) => patchShot(shot.id, { prompt: event.target.value })}
             />
@@ -126,7 +126,7 @@ export function InspectorPanel() {
 
           <div className="field-group">
             <div className="field-header">
-              <Label className="text-xs text-muted-foreground">关联角色与场景 ({boundAssets.length})</Label>
+              <Label className="text-xs text-muted-foreground">关联资产 ({boundAssets.length})</Label>
               {unboundAssets.length > 0 ? (
                 <Select
                   value=""
@@ -135,11 +135,11 @@ export function InspectorPanel() {
                   }}
                 >
                   <SelectTrigger
-                    aria-label="添加关联资产"
+                    aria-label="绑定资产"
                     size="sm"
-                    className="h-7 w-auto border-0 bg-transparent px-2 text-xs text-primary shadow-none hover:bg-accent/60"
+                    className="h-6 w-auto border-0 bg-transparent px-1.5 text-xs text-[#e4e4e7] shadow-none hover:bg-white/[0.07]"
                   >
-                    <SelectValue placeholder="+ 绑定资产" />
+                    <SelectValue placeholder="+ 绑定" />
                   </SelectTrigger>
                   <SelectContent position="popper" align="end">
                     {unboundAssets.map((a) => (
@@ -165,7 +165,7 @@ export function InspectorPanel() {
                           variant="ghost"
                           size="icon-xs"
                           className="h-4 w-4 p-0"
-                          title="取消绑定"
+                          title="移除"
                           onClick={() => toggleShotAsset(shot.id, asset.id)}
                         >
                           <X />
@@ -178,12 +178,12 @@ export function InspectorPanel() {
                             setShotAssetVariant(shot.id, asset.id, value === DEFAULT_VARIANT_VALUE ? null : value)
                           }
                         >
-                          <SelectTrigger size="sm" className="h-7 w-[124px] bg-background text-xs">
+                          <SelectTrigger size="sm" className="h-7 w-[116px] bg-background text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent position="popper" align="end">
                             <SelectItem value={DEFAULT_VARIANT_VALUE} className="text-xs">
-                              默认形象
+                              默认
                             </SelectItem>
                             {asset.variants.map((v) => (
                               <SelectItem key={v.id} value={v.id} className="text-xs">
@@ -197,50 +197,48 @@ export function InspectorPanel() {
                   );
                 })}
               </div>
-            ) : (
-              <p className="muted-hint">未绑定资产（可在「剧本与资产」页统一管理）。</p>
-            )}
+            ) : null}
           </div>
 
-          <div className="mode-switch" role="tablist" aria-label="生成方式">
-            <Button
+          <div className="mode-switch" role="tablist" aria-label="模式">
+            <button
               type="button"
-              size="xs"
-              variant={shot.motionMode === "video" ? "secondary" : "ghost"}
+              className={shot.motionMode === "video" ? "mode-btn active" : "mode-btn"}
               onClick={() => patchShot(shot.id, { motionMode: "video" })}
             >
-              AI 视频模型
-            </Button>
-            <Button
+              AI 视频
+            </button>
+            <button
               type="button"
-              size="xs"
-              variant={shot.motionMode === "ken_burns" ? "secondary" : "ghost"}
+              className={shot.motionMode === "ken_burns" ? "mode-btn active" : "mode-btn"}
               onClick={() => patchShot(shot.id, { motionMode: "ken_burns" })}
             >
-              本地 2.5D 运镜
-            </Button>
+              2.5D 运镜
+            </button>
           </div>
 
           <div className="advanced-accordion">
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               className="accordion-trigger"
               onClick={() => setAdvancedOpen((v) => !v)}
             >
-              <span className="accordion-title">生成参数与运镜</span>
+              <span className="accordion-title">参数与运镜</span>
               <span className="accordion-summary">
                 {shot.durationSec}s · {moveLabel} · {qualityTag}
-                {advancedOpen ? <ChevronUp className="inline ml-1 size-3.5" /> : <ChevronDown className="inline ml-1 size-3.5" />}
+                {advancedOpen ? (
+                  <ChevronUp className="ml-1 inline size-3.5" />
+                ) : (
+                  <ChevronDown className="ml-1 inline size-3.5" />
+                )}
               </span>
-            </Button>
+            </button>
 
             {advancedOpen ? (
               <div className="accordion-body stack-sm">
                 {cameraPresets.length > 0 ? (
                   <div className="field-group">
-                    <Label className="text-xs text-muted-foreground">快捷套用运镜预设</Label>
+                    <Label className="text-xs text-muted-foreground">运镜预设</Label>
                     <Select
                       value=""
                       onValueChange={(presetId) => {
@@ -261,11 +259,11 @@ export function InspectorPanel() {
                         } else {
                           patchShot(shot.id, { camera: nextCamera });
                         }
-                        notify(`已套用运镜预设「${preset.name}」`);
+                        notify(`已套用「${preset.name}」`);
                       }}
                     >
                       <SelectTrigger size="sm" className="w-full min-w-0 bg-background text-xs">
-                        <SelectValue placeholder="从运镜库选择预设一键套用" />
+                        <SelectValue placeholder="选择预设" />
                       </SelectTrigger>
                       <SelectContent position="popper">
                         {cameraPresets.map((preset) => (
@@ -280,7 +278,7 @@ export function InspectorPanel() {
 
                 <div className="two-col">
                   <div className="field-group min-w-0">
-                    <Label className="text-xs text-muted-foreground">时长（秒）</Label>
+                    <Label className="text-xs text-muted-foreground">时长 (s)</Label>
                     <Input
                       type="number"
                       min={1}
@@ -337,15 +335,9 @@ export function InspectorPanel() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent position="popper">
-                        <SelectItem value="slow" className="text-xs">
-                          速度：缓慢
-                        </SelectItem>
-                        <SelectItem value="medium" className="text-xs">
-                          速度：中速
-                        </SelectItem>
-                        <SelectItem value="fast" className="text-xs">
-                          速度：较快
-                        </SelectItem>
+                        <SelectItem value="slow" className="text-xs">缓慢</SelectItem>
+                        <SelectItem value="medium" className="text-xs">中速</SelectItem>
+                        <SelectItem value="fast" className="text-xs">较快</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select
@@ -358,22 +350,16 @@ export function InspectorPanel() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent position="popper">
-                        <SelectItem value="small" className="text-xs">
-                          幅度：小
-                        </SelectItem>
-                        <SelectItem value="medium" className="text-xs">
-                          幅度：中
-                        </SelectItem>
-                        <SelectItem value="large" className="text-xs">
-                          幅度：大
-                        </SelectItem>
+                        <SelectItem value="small" className="text-xs">小幅</SelectItem>
+                        <SelectItem value="medium" className="text-xs">中幅</SelectItem>
+                        <SelectItem value="large" className="text-xs">大幅</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 ) : null}
 
                 <div className="field-group">
-                  <Label className="text-xs text-muted-foreground">画质与画幅规格</Label>
+                  <Label className="text-xs text-muted-foreground">画幅</Label>
                   <Select
                     value={deliveryKey}
                     onValueChange={(value) => {
@@ -398,19 +384,19 @@ export function InspectorPanel() {
                   <>
                     <div className="field-group">
                       <div className="field-header">
-                        <Label className="text-xs text-muted-foreground">供应商与模型</Label>
+                        <Label className="text-xs text-muted-foreground">模型</Label>
                         <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={() => setSettingsOpen(true)}>
-                          密钥设置
+                          密钥
                         </Button>
                       </div>
                       <Select value={provider} onValueChange={setProvider}>
                         <SelectTrigger size="sm" className="w-full min-w-0 bg-background text-xs">
-                          <SelectValue placeholder="选择供应商" />
+                          <SelectValue placeholder="供应商" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           {(health?.providers ?? []).map((item) => (
                             <SelectItem key={item.id} value={item.id} className="text-xs">
-                              {item.label} {item.configured ? "✓" : "（未配置）"}
+                              {item.label} {item.configured ? "✓" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -420,7 +406,7 @@ export function InspectorPanel() {
                     {providerView ? (
                       <Select value={model} onValueChange={setModel}>
                         <SelectTrigger size="sm" className="w-full min-w-0 bg-background text-xs">
-                          <SelectValue placeholder="选择模型" />
+                          <SelectValue placeholder="模型" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           {providerView.capabilities.models.map((m) => (
@@ -452,17 +438,17 @@ export function InspectorPanel() {
               onClick={() => void renderStatic(shot.id)}
             >
               <Sparkles />
-              {shot.keyframePath ? "渲染 2.5D 运镜成片" : "请先上传或 AI 生成首帧"}
+              {shot.keyframePath ? "渲染 2.5D" : "请先添加首帧"}
             </Button>
           ) : (
             <>
               <Button type="button" variant="default" className="full-width" onClick={() => void generate(shot.id, "generate")}>
                 <Sparkles />
-                生成当前分镜
+                生成分镜
               </Button>
               <div className="two-col">
                 {shotIndex > 0 ? (
-                  <Button type="button" variant="outline" size="xs" onClick={() => void generate(shot.id, "continue")}>
+                  <Button type="button" variant="outline" size="xs" className="rounded-lg" onClick={() => void generate(shot.id, "continue")}>
                     尾帧续作
                   </Button>
                 ) : (
@@ -470,12 +456,13 @@ export function InspectorPanel() {
                     type="button"
                     variant="outline"
                     size="xs"
+                    className="rounded-lg"
                     onClick={() => patchShot(shot.id, { motionMode: "ken_burns" })}
                   >
-                    切 2.5D 省费
+                    切换 2.5D
                   </Button>
                 )}
-                <Button type="button" variant="outline" size="xs" onClick={() => setClipLibOpen(true)}>
+                <Button type="button" variant="outline" size="xs" className="rounded-lg" onClick={() => setClipLibOpen(true)}>
                   <FolderOpen />
                   片段库 ({bundle.clips?.length ?? 0})
                 </Button>

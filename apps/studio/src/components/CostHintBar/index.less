@@ -1,24 +1,16 @@
 @import "../../styles/variables.less";
 
 .cost-hint-bar {
-  padding: 7px 9px;
+  padding: 7px 10px;
   border-radius: @radius-sm;
-  background: fade(@bg-elevated, 75%);
+  background: @bg-elevated;
   border: 1px solid @border-subtle;
   font-size: 11px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
 
   &.tier-free {
-    border-color: fade(@ok, 45%);
     .cost-value {
       color: @ok;
     }
-  }
-
-  &.tier-hq {
-    border-color: fade(@warn, 40%);
   }
 }
 
@@ -32,15 +24,10 @@
 .cost-value {
   font-weight: 500;
   color: @text-primary;
+  font-family: @font-mono;
 }
 
 .cost-attempts {
   color: @text-secondary;
   white-space: nowrap;
-}
-
-.cost-tip {
-  margin: 0;
-  color: @warn;
-  line-height: 1.35;
 }

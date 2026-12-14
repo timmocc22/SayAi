@@ -27,8 +27,54 @@ class MediaProcessorService(private val properties: SayAiProperties) {
         val muted: Boolean = false,
     )
 
+    @Volatile
+    private var cachedFfmpegBin: String? = null
+    @Volatile
+    private var cachedFfprobeBin: String? = null
+
+    private fun resolveFfmpegTool(tool: String): String {
+        val cached = if (tool == "ffprobe") cachedFfprobeBin else cachedFfmpegBin
+        if (cached != null) return cached
+
+        val directOk = runCatching {
+            val p = ProcessBuilder(tool, "-version").redirectErrorStream(true).start()
+            p.inputStream.readAllBytes()
+            p.waitFor(4, TimeUnit.SECONDS) && p.exitValue() == 0
+        }.getOrDefault(false)
+        if (directOk) {
+            if (tool == "ffprobe") cachedFfprobeBin = tool else cachedFfmpegBin = tool
+            return tool
+        }
+
+        val localAppData = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }
+        if (localAppData != null) {
+            val exeName = "$tool.exe"
+            val candidates = mutableListOf<Path>()
+            candidates.add(Path.of(localAppData, "Microsoft", "WinGet", "Links", exeName))
+            val wingetPkgs = Path.of(localAppData, "Microsoft", "WinGet", "Packages")
+            if (Files.isDirectory(wingetPkgs)) {
+                runCatching {
+                    Files.list(wingetPkgs).use { pkgStream ->
+                        pkgStream.filter { it.fileName.toString().contains("FFmpeg", ignoreCase = true) }.forEach { pkgDir ->
+                            Files.walk(pkgDir, 4).use { walk ->
+                                walk.filter { Files.isRegularFile(it) && it.fileName.toString().equals(exeName, ignoreCase = true) }
+                                    .forEach { candidates.add(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            val found = candidates.firstOrNull { Files.isRegularFile(it) }?.toAbsolutePath()?.toString()
+            if (found != null) {
+                if (tool == "ffprobe") cachedFfprobeBin = found else cachedFfmpegBin = found
+                return found
+            }
+        }
+        return tool
+    }
+
     fun detectFfmpeg(): BinaryStatus = try {
-        val out = runProcessOutput(listOf("ffmpeg", "-version"), 8)
+        val out = runProcessOutput(listOf(resolveFfmpegTool("ffmpeg"), "-version"), 8)
         BinaryStatus(true, out.lineSequence().firstOrNull()?.trim() ?: "ffmpeg")
     } catch (_: Exception) {
         BinaryStatus(false, "")
@@ -37,19 +83,23 @@ class MediaProcessorService(private val properties: SayAiProperties) {
     fun detectRealesrganBinary(): String? {
         val candidates = buildList {
             if (properties.realesrganBin.isNotBlank()) add(properties.realesrganBin.trim())
+            add(Path.of("bin/realesrgan/realesrgan-ncnn-vulkan.exe").toAbsolutePath().toString())
             add(Path.of("bin/realesrgan/realesrgan-ncnn-vulkan").toAbsolutePath().toString())
+            add(Path.of("../../bin/realesrgan/realesrgan-ncnn-vulkan.exe").toAbsolutePath().normalize().toString())
             add(Path.of("../../bin/realesrgan/realesrgan-ncnn-vulkan").toAbsolutePath().normalize().toString())
+            add("realesrgan-ncnn-vulkan.exe")
             add("realesrgan-ncnn-vulkan")
             add("realesrgan")
         }
         return candidates.firstOrNull { candidate ->
-            (!candidate.contains("/") || Files.exists(Path.of(candidate))) && canInvokeHelp(candidate)
+            val isPath = candidate.contains("/") || candidate.contains("\\")
+            (!isPath || Files.exists(Path.of(candidate))) && canInvokeHelp(candidate)
         }
     }
 
     fun probeVideo(file: Path): VideoProbe {
         val jsonOut = runProcessOutput(
-            listOf("ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", file.toString()),
+            listOf(resolveFfmpegTool("ffprobe"), "-v", "error", "-show_format", "-show_streams", "-of", "json", file.toString()),
             20,
         )
         val root = JsonUtils.mapper.readTree(jsonOut)
@@ -307,7 +357,7 @@ class MediaProcessorService(private val properties: SayAiProperties) {
     }
 
     private fun runFfmpeg(args: List<String>) {
-        runProcessOutput(listOf("ffmpeg", "-hide_banner", "-loglevel", "error") + args, 600)
+        runProcessOutput(listOf(resolveFfmpegTool("ffmpeg"), "-hide_banner", "-loglevel", "error") + args, 600)
     }
 
     private fun canInvokeHelp(binary: String): Boolean = try {

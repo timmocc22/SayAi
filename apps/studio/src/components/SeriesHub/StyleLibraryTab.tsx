@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Copy, Palette, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,28 +68,28 @@ export function StyleLibraryTab() {
   async function handleCopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      notify("已复制画风提示词到剪贴板");
+      notify("已复制");
     } catch {
-      notify("复制失败，请手动选中复制", "error");
+      notify("复制失败", "error");
     }
   }
 
   return (
     <div className="library-pane">
+      <div className="library-header-row">
+        <h1>风格库</h1>
+      </div>
       <div className="library-toolbar">
         <div className="library-filters">
           <div className="relative library-search">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              className="h-8 bg-background pl-8 text-xs"
-              placeholder="搜索风格名称或画风关键词"
+              className="h-8 bg-[#171a20] pl-8 text-xs"
+              placeholder="搜索风格"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
           </div>
-          <span className="text-xs text-muted-foreground">
-            共 {filtered.length} 套全局风格，新建剧目或配置剧目画风锁时可直接选用。
-          </span>
         </div>
 
         <Button
@@ -106,8 +106,7 @@ export function StyleLibraryTab() {
       {filtered.length === 0 ? (
         <div className="hub-empty">
           <Palette className="size-8 text-muted-foreground" />
-          <p>暂无匹配的风格预设</p>
-          <span>点击右上角「新建风格」沉淀可跨剧目复用的统一画风。</span>
+          <p>暂无风格</p>
         </div>
       ) : (
         <div className="library-grid">
@@ -120,7 +119,7 @@ export function StyleLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="复制画风提示词"
+                    title="复制"
                     onClick={() => void handleCopy(item.description)}
                   >
                     <Copy />
@@ -129,7 +128,7 @@ export function StyleLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="编辑风格"
+                    title="编辑"
                     onClick={() =>
                       setForm({ mode: "edit", id: item.id, name: item.name, description: item.description })
                     }
@@ -140,7 +139,7 @@ export function StyleLibraryTab() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    title="删除风格"
+                    title="删除"
                     onClick={() => setDeleting(item)}
                   >
                     <Trash2 />
@@ -148,11 +147,11 @@ export function StyleLibraryTab() {
                 </div>
               </div>
 
-              <div className="preset-card-content">{item.description || "暂无画风描述"}</div>
+              <div className="preset-card-content">{item.description}</div>
 
               <div className="preset-card-foot">
-                <span className="meta-pill accent">全局可用</span>
-                <span>更新于 {formatStamp(item.updatedAt)}</span>
+                <span className="meta-pill accent">全局</span>
+                <span>{formatStamp(item.updatedAt)}</span>
               </div>
             </article>
           ))}
@@ -160,31 +159,28 @@ export function StyleLibraryTab() {
       )}
 
       <Dialog open={form !== null} onOpenChange={(open) => !open && setForm(null)}>
-        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[500px]">
+        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[460px]">
           <DialogHeader className="border-b border-border px-5 py-4 text-left">
-            <DialogTitle className="text-[15px]">{form?.mode === "edit" ? "编辑风格预设" : "新建全局风格"}</DialogTitle>
-            <DialogDescription className="text-xs">
-              保存为应用级全局风格后，所有剧目在编辑画风锁与分镜生成时均可直接选用。
-            </DialogDescription>
+            <DialogTitle className="text-[15px]">{form?.mode === "edit" ? "编辑风格" : "新建风格"}</DialogTitle>
           </DialogHeader>
           {form ? (
             <div className="space-y-3.5 px-5 py-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">风格名称</Label>
+                <Label className="text-xs text-muted-foreground">名称</Label>
                 <Input
-                  className="h-9 bg-background text-xs"
-                  placeholder="例如：UE5 暗黑玄幻、东方水墨 2D"
+                  className="h-9 text-xs"
+                  placeholder="风格名称"
                   value={form.name}
                   autoFocus
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">画风提示词正文</Label>
+                <Label className="text-xs text-muted-foreground">画风提示词</Label>
                 <Textarea
-                  className="bg-background text-xs"
-                  rows={6}
-                  placeholder="详细描述渲染材质、光影风格、人物骨相、色彩基调与画质约束"
+                  className="text-xs"
+                  rows={5}
+                  placeholder="渲染材质、光影、色彩约束"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
@@ -200,7 +196,7 @@ export function StyleLibraryTab() {
                   disabled={!form.name.trim() || !form.description.trim() || submitting}
                   onClick={() => void handleSubmit()}
                 >
-                  {form.mode === "edit" ? "保存修改" : "确认新建"}
+                  {form.mode === "edit" ? "保存" : "创建"}
                 </Button>
               </div>
             </div>
@@ -209,12 +205,9 @@ export function StyleLibraryTab() {
       </Dialog>
 
       <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[380px]">
+        <DialogContent className="flex max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[340px]">
           <DialogHeader className="border-b border-border px-5 py-4 text-left">
-            <DialogTitle className="text-[15px]">确认删除风格</DialogTitle>
-            <DialogDescription className="text-xs">
-              删除「{deleting?.name}」后，不会影响已将该画风写入设定的历史剧目，但无法再从风格库下拉选用。
-            </DialogDescription>
+            <DialogTitle className="text-[15px]">删除「{deleting?.name}」？</DialogTitle>
           </DialogHeader>
           <div className="flex justify-end gap-2 px-5 py-4">
             <Button type="button" variant="outline" size="sm" onClick={() => setDeleting(null)}>
@@ -227,7 +220,7 @@ export function StyleLibraryTab() {
               disabled={submitting}
               onClick={() => void handleConfirmDelete()}
             >
-              确认删除
+              删除
             </Button>
           </div>
         </DialogContent>

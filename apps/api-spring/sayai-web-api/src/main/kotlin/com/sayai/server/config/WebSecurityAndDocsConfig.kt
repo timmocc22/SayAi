@@ -98,7 +98,10 @@ class GlobalExceptionHandler {
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception): ResponseEntity<Map<String, Any>> {
         log.error("请求处理发生未捕获异常", ex)
-        val message = ex.message?.takeIf { it.isNotBlank() } ?: "服务器错误"
+        val raw = ex.message?.trim().orEmpty()
+        val hasChinese = Regex("[\\u4e00-\\u9fa5]").containsMatchIn(raw)
+        val looksTechnical = Regex("Exception|Error|SQL|Jdbc|NullPointer|java\\.|kotlin\\.|org\\.", RegexOption.IGNORE_CASE).containsMatchIn(raw)
+        val message = if (hasChinese && !looksTechnical && raw.length <= 120) raw else "服务处理时遇到异常，请稍后重试"
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf("error" to message))
     }
 }

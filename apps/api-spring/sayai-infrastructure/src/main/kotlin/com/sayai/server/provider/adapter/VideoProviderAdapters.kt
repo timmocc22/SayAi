@@ -178,7 +178,10 @@ class MiniMaxAdapter(private val httpClient: ProviderHttpClient) : ProviderAdapt
     )
 
     override fun resolveOrigin(baseUrl: String?, workspaceId: String?, region: String?): String =
-        (baseUrl?.takeIf { it.isNotBlank() } ?: defaultBaseUrl).trim().trimEnd('/')
+        (baseUrl?.takeIf { it.isNotBlank() } ?: defaultBaseUrl)
+            .trim()
+            .trimEnd('/')
+            .replace(Regex("/v[12]$", RegexOption.IGNORE_CASE), "")
 
     override fun resolveDurationRange(model: String): IntRange = 4..15
 

@@ -9,6 +9,9 @@ import { extractErrorMessage, requestJson, scrubSecrets } from "../http.ts";
 import type { ResolvedProviderRuntime } from "../types.ts";
 import {
   MINIMAX_VOICE_PRESETS,
+  type DirectorChatMessage,
+  type DirectorPlan,
+  type DirectorPlanChatResult,
   type ScriptBreakdownCharacter,
   type ScriptBreakdownProp,
   type ScriptBreakdownResult,
@@ -293,6 +296,89 @@ export function parseBreakdownJson(rawText: string): {
   return { characters, scenes, props, shots };
 }
 
+const DIRECTOR_CHAT_SYSTEM_PROMPT = `你是 SayAi 的专业漫剧与短片分镜导演 Agent。用户会先给你一段故事创意或分场剧本，你先输出完整的角色、场景、道具与可拍分镜方案；随后用户可能会通过多轮对话要求修改（如增删镜头、调整景别/运镜/时长/情绪/台词/画风/2.5D与AI视频模式、增加或改动角色场景等）。
+
+你必须严格只返回合法的 JSON 对象（不要输出 Markdown 代码块标记，不要输出 JSON 以外的文字），结构如下：
+{
+  "reply": "给创作者的简洁中文导演说明（2 到 4 句话：首轮简述拆镜思路、镜数与节奏；后续调整轮次明确说明本次按要求改了哪些镜头或设定，并提示可继续微调或点击生成分镜）",
+  "title": "简短剧名或分集标题（18 字以内）",
+  "characters": [
+    {
+      "name": "角色名",
+      "description": "外貌、发型、服饰与气质描述",
+      "voiceId": "从预设音色中选择最匹配的一项",
+      "voiceSuggestion": "音色与语气特征说明",
+      "voiceSpeed": 1.0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "场景名",
+      "description": "空间与氛围细节",
+      "timeOfDay": "时段",
+      "lighting": "布光",
+      "ambience": "环境底噪"
+    }
+  ],
+  "props": [
+    {
+      "name": "关键道具名",
+      "description": "材质、外形、状态与剧情作用"
+    }
+  ],
+  "shots": [
+    {
+      "title": "分镜标题（简短）",
+      "prompt": "适合AI视频与首帧生成的中文画面提示词，包含景别、主体动作、构图、光影与氛围",
+      "durationSec": 5,
+      "motionMode": "video|ken_burns 之一（空镜、环境全景、道具特写、静态肖像或仅需缓慢推拉摇移的弱动态镜头填 ken_burns；包含人物大幅动作、奔跑打斗、明显表情变化或烟火水流特效填 video）",
+      "cameraMove": "static|push|pull|pan_left|pan_right|tilt_up|tilt_down|truck_left|truck_right|orbit 之一",
+      "cameraSpeed": "slow|medium|fast 之一",
+      "cameraAmplitude": "small|medium|large 之一",
+      "characters": ["出场角色名"],
+      "sceneName": "所属场景名",
+      "props": ["本镜出现的关键道具名"],
+      "dialogueSpeaker": "说话角色名或旁白（无台词则空字符串）",
+      "dialogueEmotion": "neutral|happy|sad|angry|fearful|surprised 之一",
+      "dialogue": "本镜台词或旁白（若无则空字符串）"
+    }
+  ]
+}
+可选预设 voiceId：${VOICE_LIST_PROMPT}。
+要求：
+1. 每次都必须返回修改后的完整方案（包含完整的 characters、scenes、props、shots），未要求改动的部分保持原样不要无故丢失。
+2. 镜头通常控制在 3 到 12 镜（除非用户明确要求更多或更少），景别有远中近特写节奏变化；单镜时长优先控制在 4 到 5 秒，除非用户另有要求。
+3. 每镜必须给出明确的运镜方式（cameraMove、cameraSpeed、cameraAmplitude）与 motionMode。
+4. 若包含对白或旁白，拆分到对应分镜的 dialogue、dialogueSpeaker、dialogueEmotion 中。
+5. 内部思考保持极度简短，直接输出紧凑合法的 JSON。`;
+
+export function parseDirectorPlanJson(
+  rawText: string,
+  fallbackTitle = "新剧目",
+): { reply: string; plan: DirectorPlan } | null {
+  const breakdown = parseBreakdownJson(rawText);
+  if (!breakdown) return null;
+  const candidate = extractJsonCandidate(rawText);
+  const parsed = candidate ? tryParseJson(candidate) : null;
+  const rawTitle =
+    parsed && typeof parsed.title === "string" && parsed.title.trim()
+      ? parsed.title.trim().slice(0, 40)
+      : fallbackTitle.trim().slice(0, 40) || "新剧目";
+  const totalSec = breakdown.shots.reduce((sum, s) => sum + s.durationSec, 0);
+  const defaultReply = `已规划 ${breakdown.shots.length} 个分镜（约 ${totalSec}s）、${breakdown.characters.length} 个角色与 ${breakdown.scenes.length} 个场景。你可以继续提出调整意见，确认无误后点击「生成分镜」。`;
+  const reply =
+    parsed && typeof parsed.reply === "string" && parsed.reply.trim()
+      ? parsed.reply.trim().slice(0, 1200)
+      : defaultReply;
+  return {
+    reply,
+    plan: {
+      title: rawTitle,
+      ...breakdown,
+    },
+  };
+}
+
 const DEFAULT_TEXT_MODELS = ["MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M1"];
 // 推理模型的思考链与正式输出共享 max_tokens 预算，需预留充足上限并在超限时自动降档
 const PRIMARY_MAX_TOKENS = 32768;
@@ -433,6 +519,159 @@ export async function breakdownScriptWithMiniMax(
       }
     } catch (error: any) {
       return { ok: false, message: scrubSecrets(error?.message || "剧本拆镜请求失败", [runtime.key]) };
+    }
+  }
+
+  return { ok: false, message: lastError };
+}
+
+export async function chatDirectorPlanWithMiniMax(
+  runtime: ResolvedProviderRuntime,
+  input: {
+    message: string;
+    stylePrompt?: string;
+    sourceScript?: string;
+    history?: DirectorChatMessage[];
+    currentPlan?: DirectorPlan | null;
+    model?: string;
+  },
+): Promise<DirectorPlanChatResult> {
+  if (!runtime.key || !runtime.origin) {
+    return { ok: false, message: "MiniMax 尚未配置密钥或接口地址" };
+  }
+  const message = input.message.trim();
+  if (!message) return { ok: false, message: "请输入故事内容或调整意见" };
+
+  const explicitModel = input.model?.trim() || process.env.MINIMAX_TEXT_MODEL?.trim();
+  const candidateModels = explicitModel ? [explicitModel] : DEFAULT_TEXT_MODELS;
+
+  const fallbackTitle =
+    input.currentPlan?.title?.trim() ||
+    (input.sourceScript || message).split(/[\n。！？!?]/)[0].trim().slice(0, 18) ||
+    "新剧目";
+
+  const recentHistory = (input.history ?? [])
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1600) }));
+
+  const buildUserTurn = (compact: boolean): string => {
+    const parts: string[] = [];
+    if (input.stylePrompt?.trim()) {
+      parts.push(`剧目全局画风：${input.stylePrompt.trim()}`);
+    }
+    if (input.currentPlan) {
+      if (input.sourceScript?.trim()) {
+        parts.push(`原始故事/剧本参考：\n${input.sourceScript.trim().slice(0, 4000)}`);
+      }
+      parts.push(`当前分镜方案 JSON：\n${JSON.stringify(input.currentPlan).slice(0, 16000)}`);
+      parts.push(
+        compact
+          ? `请按以下调整意见修改上述方案，直接输出紧凑合法的完整 JSON（单镜画面提示词控制在 80 字以内）：\n${message.slice(0, 4000)}`
+          : `请按以下调整意见修改上述方案，并在 reply 中简要说明调整了哪些内容，直接输出完整紧凑 JSON：\n${message.slice(0, 4000)}`,
+      );
+    } else {
+      parts.push(
+        compact
+          ? `请用极简推理直接输出紧凑 JSON，将故事拆解为 5 到 8 个核心分镜，角色与场景描述控制在 60 字以内，单镜画面提示词控制在 80 字以内：\n${message.slice(0, 12000)}`
+          : `请拆解以下故事/剧本为可拍分镜方案（直接输出完整紧凑 JSON，思考过程尽量简短，单镜画面提示词保持在 100 字以内）：\n${message.slice(0, 12000)}`,
+      );
+    }
+    return parts.join("\n\n");
+  };
+
+  let lastError = "导演 Agent 规划请求失败";
+
+  for (let i = 0; i < candidateModels.length; i += 1) {
+    const model = candidateModels[i];
+    const requestOnce = async (opts: { useStructuredOptions: boolean; maxTokens: number; compact: boolean }) => {
+      const body: Record<string, unknown> = {
+        model,
+        messages: [
+          { role: "system", content: DIRECTOR_CHAT_SYSTEM_PROMPT },
+          ...recentHistory,
+          { role: "user", content: buildUserTurn(opts.compact) },
+        ],
+        temperature: 0.35,
+        max_tokens: opts.maxTokens,
+      };
+      if (opts.useStructuredOptions) {
+        body.response_format = { type: "json_object" };
+        body.reasoning_split = true;
+      }
+      return requestJson(
+        `${runtime.origin}/v1/text/chatcompletion_v2`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${runtime.key}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        },
+        180_000,
+        [runtime.key],
+      );
+    };
+
+    const runWithAdaptations = async (compact: boolean) => {
+      let useStructured = true;
+      let maxTokens = PRIMARY_MAX_TOKENS;
+      let res = await requestOnce({ useStructuredOptions: useStructured, maxTokens, compact });
+
+      const readErr = (r: typeof res) =>
+        r.status < 200 || r.status >= 300
+          ? extractErrorMessage(r.json, r.text, r.status, [runtime.key])
+          : r.json?.base_resp && Number(r.json.base_resp.status_code) !== 0
+            ? scrubSecrets(r.json.base_resp.status_msg || "", [runtime.key])
+            : "";
+
+      let err = readErr(res);
+      if (err && isResponseFormatUnsupported(err)) {
+        useStructured = false;
+        res = await requestOnce({ useStructuredOptions: useStructured, maxTokens, compact });
+        err = readErr(res);
+      }
+      if (err && isMaxTokensInvalid(err) && maxTokens > FALLBACK_MAX_TOKENS) {
+        maxTokens = FALLBACK_MAX_TOKENS;
+        res = await requestOnce({ useStructuredOptions: useStructured, maxTokens, compact });
+        err = readErr(res);
+      }
+      return { res, err, maxTokens };
+    };
+
+    try {
+      for (const compact of [false, true]) {
+        const { res, err, maxTokens } = await runWithAdaptations(compact);
+        if (err) {
+          lastError = err;
+          if (i < candidateModels.length - 1 && isModelUnavailableMessage(err)) break;
+          return { ok: false, message: err };
+        }
+
+        const choice = res.json?.choices?.[0];
+        const content: string = choice?.message?.content || "";
+        const finishReason: string = choice?.finish_reason || "";
+        const parsed = parseDirectorPlanJson(content, fallbackTitle);
+        if (parsed) {
+          return { ok: true, reply: parsed.reply, plan: parsed.plan, model };
+        }
+
+        console.warn(
+          `[sayai] 导演对话规划 JSON 解析失败 model=${model} compact=${compact} max_tokens=${maxTokens} finish_reason=${finishReason} len=${content.length} preview=${JSON.stringify(content.slice(0, 240))}`,
+        );
+
+        if (finishReason === "length") {
+          lastError = `模型（${model}）输出达到长度上限被截断，请精简描述或减少分镜数后重试`;
+          if (!compact) continue;
+          break;
+        }
+        lastError = `模型（${model}）返回的分镜方案无法解析，请稍后重试`;
+        if (!compact) continue;
+        break;
+      }
+    } catch (error: any) {
+      return { ok: false, message: scrubSecrets(error?.message || "导演 Agent 规划请求失败", [runtime.key]) };
     }
   }
 

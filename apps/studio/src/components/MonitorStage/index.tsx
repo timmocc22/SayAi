@@ -1,3 +1,4 @@
+import { Film } from "lucide-react";
 import { isTerminal } from "@sayai/contracts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,19 +9,18 @@ import {
   fileUrl,
   findGenerationJob,
   formatDurationMs,
-  formatStamp,
   getJobDurationMs,
   isShotGenerationJob,
 } from "../../utils";
 import "./index.less";
 
 const STATUS_LABEL: Record<string, string> = {
-  queued: "排队中",
+  queued: "排队",
   running: "生成中",
-  polling: "轮询中",
-  awaiting_callback: "等待回调",
-  retry: "重试中",
-  succeeded: "已完成",
+  polling: "轮询",
+  awaiting_callback: "等待",
+  retry: "重试",
+  succeeded: "完成",
   failed: "失败",
   timeout: "超时",
   cancelled: "已取消",
@@ -41,9 +41,9 @@ export function MonitorStage() {
     try {
       await studioApi.saveGenerationToClip(generationId, { title: defaultTitle });
       await refresh();
-      notify(`已收藏「${defaultTitle}」到剧目片段库，可跨集免费复用`);
+      notify(`已收藏「${defaultTitle}」`);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "收藏片段失败", "error");
+      notify(error instanceof Error ? error.message : "收藏失败", "error");
     }
   }
 
@@ -75,28 +75,25 @@ export function MonitorStage() {
     <section className="monitor-stage">
       <div className="monitor-header">
         <div className="monitor-title-row">
-          <Badge variant="secondary" className="text-xs font-medium">
-            {previewMasterPath ? "母版审片" : shot ? shot.title : "预览银幕"}
+          <Badge variant="secondary" className="rounded-md bg-white/[0.08] px-2.5 text-xs font-medium text-white">
+            {previewMasterPath ? "母版" : shot ? shot.title : "预览"}
           </Badge>
           <span className="monitor-meta">
-            {bundle.project.delivery.width}×{bundle.project.delivery.height} · {bundle.project.delivery.fps}fps
+            {bundle.project.delivery.width}×{bundle.project.delivery.height}
           </span>
           {activeGen && !previewMasterPath ? (
             <span className="monitor-meta">
-              版本 V{activeGen.versionIndex} · {activeGen.provider}
-              {activeGen.model ? ` / ${activeGen.model}` : ""}
+              V{activeGen.versionIndex} · {activeGen.provider}
             </span>
           ) : null}
           {!previewMasterPath && activeShotJob ? (
             <span className="monitor-meta monitor-meta-live">
-              {STATUS_LABEL[activeShotJob.state] || activeShotJob.state} · 已耗时{" "}
+              {STATUS_LABEL[activeShotJob.state] || activeShotJob.state} ·{" "}
               {formatDurationMs(getJobDurationMs(activeShotJob, now))}
             </span>
           ) : null}
           {!previewMasterPath && activeGenJob && activeGenJob.id !== activeShotJob?.id ? (
-            <span className="monitor-meta">
-              生成耗时 {formatDurationMs(getJobDurationMs(activeGenJob, now))}
-            </span>
+            <span className="monitor-meta">{formatDurationMs(getJobDurationMs(activeGenJob, now))}</span>
           ) : null}
         </div>
 
@@ -108,7 +105,7 @@ export function MonitorStage() {
               variant={previewMasterPath ? "default" : "outline"}
               onClick={() => setPreviewMaster(previewMasterPath ? null : latestMaster.path)}
             >
-              {previewMasterPath ? "返回当前分镜" : `查看最新母版 (${formatStamp(latestMaster.createdAt)})`}
+              {previewMasterPath ? "返回分镜" : "母版预览"}
             </Button>
           ) : null}
 
@@ -120,7 +117,7 @@ export function MonitorStage() {
                 variant={shot.selectedGenerationId === activeGen.id ? "default" : "outline"}
                 onClick={() => void chooseGeneration(shot.id, activeGen.id)}
               >
-                {shot.selectedGenerationId === activeGen.id ? "已选为当前镜成片" : "选用此版本"}
+                {shot.selectedGenerationId === activeGen.id ? "当前成片" : "选用"}
               </Button>
               <Button
                 type="button"
@@ -128,7 +125,7 @@ export function MonitorStage() {
                 variant="outline"
                 onClick={() => void saveToLibrary(activeGen.id, `${shot.title} · V${activeGen.versionIndex}`)}
               >
-                收藏片段
+                收藏
               </Button>
               <Button
                 type="button"
@@ -136,7 +133,7 @@ export function MonitorStage() {
                 variant="outline"
                 onClick={() => void deliver(activeGen.id, true, true)}
               >
-                超分与插帧交付
+                超分插帧
               </Button>
             </>
           ) : null}
@@ -148,34 +145,30 @@ export function MonitorStage() {
           <video key={videoSrc} className="monitor-video" src={videoSrc} controls playsInline />
         ) : (
           <div className="monitor-empty">
+            <Film className="size-7 text-[#9b9ba4]" />
             <p className="monitor-empty-title">
-              {shot ? `「${shot.title}」暂无可播放成片` : "请选择或创建一个分镜"}
+              {activeGenJob?.error ? "生成失败" : shot ? "暂无成片" : "选择分镜"}
             </p>
-            <p className="monitor-empty-sub">
-              在右侧检查器上传首帧定妆图渲染 2.5D 运镜，或编写提示词并选择视频模型生成成片。
-            </p>
+            {activeGenJob?.error ? (
+              <p className="monitor-empty-error">{activeGenJob.error}</p>
+            ) : null}
           </div>
         )}
       </div>
 
-      {!previewMasterPath && shot ? (
+      {!previewMasterPath && shot && shotGens.length > 0 ? (
         <div className="version-strip">
-          <span className="strip-label">分镜版本 ({shotGens.length})</span>
+          <span className="strip-label">版本 ({shotGens.length})</span>
           <div className="version-list">
-            {shotGens.length === 0 ? (
-              <span className="muted-hint">尚未生成版本</span>
-            ) : (
-              shotGens.map((gen) => {
+            {shotGens.map((gen) => {
                 const isSelected = shot.selectedGenerationId === gen.id;
                 const isActive = activeGen?.id === gen.id;
                 const genJob = findGenerationJob(bundle.jobs, gen.id);
                 return (
-                  <Button
+                  <button
                     key={gen.id}
                     type="button"
-                    size="xs"
-                    variant={isActive ? "secondary" : "outline"}
-                    className={`version-chip h-6 px-2 text-[11px] ${isActive ? "active" : ""} ${isSelected ? "chosen" : ""}`}
+                    className={`version-chip ${isActive ? "active" : ""} ${isSelected ? "chosen" : ""}`}
                     onClick={() => setPreviewGeneration(gen.id)}
                   >
                     <span>V{gen.versionIndex}</span>
@@ -185,15 +178,14 @@ export function MonitorStage() {
                       <span className="chip-elapsed">{formatDurationMs(getJobDurationMs(genJob, now))}</span>
                     ) : null}
                     {isSelected ? <span className="chip-star">★</span> : null}
-                  </Button>
+                  </button>
                 );
-              })
-            )}
+              })}
           </div>
           {activeGen && activeGen.degradations.length > 0 ? (
             <div className="degradation-bar" title={activeGen.degradations.map((d) => d.message).join("\n")}>
-              参数适配提示：{activeGen.degradations[0].message}
-              {activeGen.degradations.length > 1 ? ` 等 ${activeGen.degradations.length} 项` : ""}
+              {activeGen.degradations[0].message}
+              {activeGen.degradations.length > 1 ? ` (+${activeGen.degradations.length - 1})` : ""}
             </div>
           ) : null}
         </div>

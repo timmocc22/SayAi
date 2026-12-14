@@ -9,7 +9,9 @@ export function CostHintBar({ shot }: { shot: Shot }) {
 
   if (!bundle) return null;
 
-  const shotAttempts = bundle.generations.filter((g) => g.shotId === shot.id && g.provider !== "library" && g.provider !== "local").length;
+  const shotAttempts = bundle.generations.filter(
+    (g) => g.shotId === shot.id && g.provider !== "library" && g.provider !== "local",
+  ).length;
   const estimate = estimateShotCost({
     motionMode: shot.motionMode,
     provider,
@@ -22,9 +24,8 @@ export function CostHintBar({ shot }: { shot: Shot }) {
     <div className={`cost-hint-bar tier-${estimate.tier}`}>
       <div className="cost-row">
         <span className="cost-value">{estimate.label}</span>
-        {shotAttempts > 0 ? <span className="cost-attempts">本镜已生成 {shotAttempts} 次</span> : null}
+        {shotAttempts > 0 ? <span className="cost-attempts">{shotAttempts} 次</span> : null}
       </div>
-      {estimate.tip ? <p className="cost-tip">{estimate.tip}</p> : null}
     </div>
   );
 }

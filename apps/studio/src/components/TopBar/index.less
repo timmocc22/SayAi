@@ -7,15 +7,15 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 0 18px;
-  background: @bg-surface;
-  border-bottom: 1px solid fade(@border-subtle, 70%);
+  padding: 0 20px;
+  background: @bg-rail;
+  border-bottom: 1px solid @border-subtle;
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -26,48 +26,10 @@
   gap: 8px;
 }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding-right: 12px;
-  border-right: 1px solid @border-subtle;
-}
-
-.brand-lockup-btn {
-  border-top: 0;
-  border-bottom: 0;
-  border-left: 0;
-  background: transparent;
-  color: @text-primary;
-  cursor: pointer;
-  padding-top: 2px;
-  padding-bottom: 2px;
-  padding-left: 0;
-
-  &:hover .brand-name {
-    color: #93c5fd;
-  }
-}
-
-.hub-topbar-crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: @text-secondary;
-}
-
-.brand-name {
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-}
-
 .project-switcher {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -80,54 +42,20 @@
   position: relative;
 }
 
-.btn-plus {
-  width: 24px;
-  height: 24px;
-  border-radius: @radius-sm;
-  border: 1px solid @border-subtle;
-  background: transparent;
-  color: @text-secondary;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-
-  &:hover {
-    background: @bg-hover;
-    color: @text-primary;
-  }
-}
-
 .popover-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 170px;
+  min-width: 150px;
   background: @bg-elevated;
   border: 1px solid @border-strong;
   border-radius: @radius-md;
   padding: 5px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: @shadow-panel;
   z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 2px;
-
-  button {
-    border: 0;
-    background: transparent;
-    color: @text-primary;
-    text-align: left;
-    padding: 7px 10px;
-    border-radius: @radius-sm;
-    cursor: pointer;
-    font-size: 12px;
-
-    &:hover {
-      background: @bg-hover;
-    }
-  }
 }
 
 .workspace-segmented {
@@ -135,8 +63,8 @@
   align-items: center;
   gap: 3px;
   padding: 3px;
-  border-radius: 9px;
-  background: @bg-canvas;
+  border-radius: @radius-pill;
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid @border-subtle;
 }
 
@@ -144,22 +72,22 @@
   border: 0;
   background: transparent;
   color: @text-secondary;
-  padding: 5px 14px;
-  border-radius: 6px;
+  padding: 5px 16px;
+  border-radius: @radius-pill;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
     color: @text-primary;
   }
 
   &.active {
-    background: @bg-elevated;
-    color: @text-primary;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: @ivory;
+    color: #0b0c0f;
+    font-weight: 600;
   }
 }
 

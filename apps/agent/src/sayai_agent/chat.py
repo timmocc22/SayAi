@@ -5,12 +5,12 @@ from sayai_agent.agent import ProducerAgent
 
 
 def _print_tool_call(name: str, args: str) -> None:
-    print(f"  [调用工具] {name}({args})")
+    print(f"  [调用工具] {name}({args})", flush=True)
 
 
 def _print_tool_result(name: str, result: str) -> None:
     preview = result if len(result) <= 240 else f"{result[:240]}..."
-    print(f"  [工具返回] {name} -> {preview}")
+    print(f"  [工具返回] {name} -> {preview}", flush=True)
 
 
 def main() -> None:

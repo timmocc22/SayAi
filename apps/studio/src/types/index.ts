@@ -67,3 +67,72 @@ export type DeletedShotRecord = {
   shotId: string;
   title: string;
 };
+
+import type { CameraAmplitude, CameraMove, CameraSpeed, ShotMotionMode } from "@sayai/contracts";
+
+export type DirectorPlanCharacter = {
+  name: string;
+  description: string;
+  voiceId?: string;
+  voiceSuggestion?: string;
+  voiceSpeed?: number;
+};
+
+export type DirectorPlanScene = {
+  name: string;
+  description: string;
+  timeOfDay?: string;
+  lighting?: string;
+  ambience?: string;
+};
+
+export type DirectorPlanProp = {
+  name: string;
+  description: string;
+};
+
+export type DirectorPlanShot = {
+  title: string;
+  prompt: string;
+  durationSec: number;
+  motionMode?: ShotMotionMode;
+  cameraMove?: CameraMove;
+  cameraSpeed?: CameraSpeed;
+  cameraAmplitude?: CameraAmplitude;
+  characters?: string[];
+  sceneName?: string;
+  props?: string[];
+  dialogue?: string;
+  dialogueSpeaker?: string;
+  dialogueEmotion?: string;
+  sketchSvg?: string;
+};
+
+export type DirectorPlan = {
+  title: string;
+  characters: DirectorPlanCharacter[];
+  scenes: DirectorPlanScene[];
+  props: DirectorPlanProp[];
+  shots: DirectorPlanShot[];
+};
+
+export type DirectorChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type DirectorSessionMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  model?: string;
+  planSummary?: string;
+  isError?: boolean;
+};
+
+export type DirectorSession = {
+  sourceScript: string;
+  messages: DirectorSessionMessage[];
+  plan: DirectorPlan | null;
+  model: string | null;
+};

@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { studioApi } from "../../helper";
 import { useStudio } from "../../store";
 import { fileUrl, formatStamp } from "../../utils";
@@ -27,10 +27,10 @@ export function ClipLibraryModal({
     try {
       await studioApi.reuseClipForShot(shotId, clipId);
       await refresh();
-      notify(`已零成本复用片段「${title}」`);
+      notify(`已复用「${title}」`);
       onClose();
     } catch (error) {
-      notify(error instanceof Error ? error.message : "复用片段失败", "error");
+      notify(error instanceof Error ? error.message : "复用失败", "error");
     }
   }
 
@@ -38,27 +38,23 @@ export function ClipLibraryModal({
     try {
       await studioApi.deleteClip(clipId);
       await refresh();
-      notify("已从剧目片段库移除");
+      notify("已移除");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "移除片段失败", "error");
+      notify(error instanceof Error ? error.message : "移除失败", "error");
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => (!nextOpen ? onClose() : undefined)}>
-      <DialogContent className="clip-library-modal flex max-h-[86vh] max-w-[92vw] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[760px]">
+      <DialogContent className="clip-library-modal flex max-h-[86vh] max-w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[740px]">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
-          <DialogTitle className="text-[15px]">剧目成片片段库（跨集零成本复用）</DialogTitle>
-          <DialogDescription className="text-xs">
-            高频复现的空镜、转场或角色镜头收藏于此，任意分集可直接复用，不再重复消耗生成额度。
-          </DialogDescription>
+          <DialogTitle className="text-[15px]">片段库 ({clips.length})</DialogTitle>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {clips.length === 0 ? (
             <div className="clip-empty">
-              <p>当前剧目片段库为空</p>
-              <span className="muted-hint">在审片银幕右上角点击「收藏片段」，即可将满意的成片沉淀到此处跨集复用。</span>
+              <p>暂无片段</p>
             </div>
           ) : (
             <div className="clip-grid">
@@ -86,7 +82,7 @@ export function ClipLibraryModal({
                         size="xs"
                         onClick={() => void handleReuse(clip.id, clip.title)}
                       >
-                        复用到当前镜
+                        复用
                       </Button>
                     ) : null}
                     <Button
