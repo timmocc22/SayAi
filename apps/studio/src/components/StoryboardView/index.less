@@ -1,0 +1,294 @@
+@import "../../styles/variables.less";
+
+.storyboard-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.storyboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0 14px;
+  border-top: 1px solid @border-subtle;
+  border-bottom: 1px solid @border-subtle;
+  background: @bg-surface;
+}
+
+.storyboard-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: @text-secondary;
+}
+
+.storyboard-toolbar-title {
+  font-weight: 500;
+  color: @text-primary;
+}
+
+.storyboard-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.storyboard-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 10px 14px;
+}
+
+.storyboard-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  height: 100%;
+}
+
+.shot-card {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: @radius-md;
+  border: 1px solid @border-subtle;
+  background: @bg-elevated;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover {
+    border-color: @border-strong;
+  }
+
+  &.active {
+    border-color: @accent;
+    box-shadow: 0 0 0 1px @accent;
+  }
+}
+
+.shot-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shot-index {
+  font-family: @font-mono;
+  font-size: 11px;
+  color: @text-secondary;
+}
+
+.shot-title-text {
+  font-weight: 500;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shot-duration-select {
+  flex-shrink: 0;
+  padding: 1px 2px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-family: @font-mono;
+  font-size: 11px;
+  line-height: 14px;
+  color: @text-secondary;
+  cursor: pointer;
+  appearance: none;
+  text-align: right;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: @border-subtle;
+    background: rgba(255, 255, 255, 0.05);
+    color: @text-primary;
+    outline: none;
+  }
+
+  option {
+    background: @bg-elevated;
+    color: @text-primary;
+  }
+}
+
+.shot-mode-pill {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid @border-subtle;
+  background: transparent;
+  font-family: @font-mono;
+  font-size: 10px;
+  line-height: 14px;
+  color: @text-secondary;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+
+  &:hover {
+    border-color: @border-strong;
+    color: @text-primary;
+  }
+
+  &.is-ken-burns {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.12);
+    color: @ok;
+  }
+}
+
+.shot-thumb {
+  position: relative;
+  height: 84px;
+  border-radius: @radius-sm;
+  background: @bg-canvas;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.shot-thumb-empty {
+  color: @text-muted;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shot-thumb-ready {
+  color: @ok;
+  font-size: 12px;
+}
+
+.shot-running-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: @accent;
+  color: #fff;
+}
+
+.shot-prompt-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: @radius-sm;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: @border-subtle;
+    outline: none;
+
+    .shot-prompt-edit-icon {
+      opacity: 1;
+    }
+  }
+}
+
+.shot-prompt-preview {
+  margin: 0;
+  height: 36px;
+  font-size: 12px;
+  line-height: 18px;
+  color: @text-secondary;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+
+  &.is-empty {
+    color: @text-muted;
+  }
+}
+
+.shot-prompt-edit-icon {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: @bg-elevated;
+  color: @text-secondary;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.shot-card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0.28;
+  transition: opacity 0.15s;
+}
+
+.shot-card:hover .shot-card-footer,
+.shot-card.active .shot-card-footer {
+  opacity: 1;
+}
+
+.shot-order-btns,
+.shot-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shot-add-card {
+  width: 120px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: @radius-md;
+  border: 1px dashed @border-strong;
+  background: transparent;
+  color: @text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    border-color: @accent;
+    color: @text-primary;
+  }
+}
+
+.shot-add-plus {
+  font-size: 22px;
+  line-height: 1;
+}

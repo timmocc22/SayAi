@@ -1,0 +1,25 @@
+.script-panel {
+  padding-bottom: 12px;
+}
+
+.script-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.script-action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.script-dropzone {
+  border-radius: 6px;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+
+  &.is-drag-over {
+    box-shadow: 0 0 0 1px var(--ring);
+    background-color: color-mix(in srgb, var(--secondary) 60%, transparent);
+  }
+}

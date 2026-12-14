@@ -1,0 +1,63 @@
+@import "./variables.less";
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+
+  &.dot-ok {
+    background: @ok;
+  }
+
+  &.dot-warn {
+    background: @warn;
+  }
+}
+
+.state-succeeded {
+  color: @ok;
+}
+
+.state-failed,
+.state-timeout {
+  color: @danger;
+}
+
+.state-running,
+.state-polling,
+.state-queued,
+.state-awaiting_callback {
+  color: @accent;
+}

@@ -1,0 +1,113 @@
+@import "./variables.less";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: @bg-canvas;
+  color: @text-primary;
+  color-scheme: dark;
+  font-family: @font-sans;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 统一暗色细滚动条样式 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 162, 178, 0.24) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(154, 162, 178, 0.22);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 0.15s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(154, 162, 178, 0.42);
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: rgba(154, 162, 178, 0.58);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.stack-md {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mt-xs {
+  margin-top: 6px;
+}
+
+.section-divider {
+  height: 1px;
+  background: @border-subtle;
+  margin: 4px 0;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.muted-hint {
+  margin: 0;
+  font-size: 12px;
+  color: @text-muted;
+}
+
+.text-ok {
+  color: @ok;
+}
+
+.text-warn {
+  color: @warn;
+}
+
+.mono-tag {
+  font-family: @font-mono;
+  font-size: 11px;
+  color: @text-secondary;
+}
+
+.break-all {
+  word-break: break-all;
+}

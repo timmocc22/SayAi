@@ -1,0 +1,21 @@
+#!/bin/bash
+export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+PIDFILE="$PKG/logs/studio.pid"
+if [[ -f "$PIDFILE" ]]; then
+  pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+  if [[ -n "${pid:-}" ]]; then
+    kill -TERM "-$pid" 2>/dev/null || true
+    kill -TERM "$pid" 2>/dev/null || true
+  fi
+  rm -f "$PIDFILE"
+fi
+for port in 5173 8787; do
+  for pid in $(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null || true); do
+    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+    case "$cwd" in
+      "$PKG"|"$PKG"/*) kill -TERM "$pid" 2>/dev/null || true ;;
+    esac
+  done
+done
+exit 0

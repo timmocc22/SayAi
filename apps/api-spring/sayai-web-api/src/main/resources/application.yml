@@ -1,0 +1,76 @@
+server:
+  address: ${SAYAI_HOST:127.0.0.1}
+  port: ${SAYAI_PORT:8787}
+  tomcat:
+    max-http-form-post-size: 80MB
+    max-swallow-size: 80MB
+
+spring:
+  application:
+    name: sayai-server
+  servlet:
+    multipart:
+      max-file-size: 80MB
+      max-request-size: 80MB
+  jackson:
+    default-property-inclusion: always
+  datasource:
+    url: ${SAYAI_DB_URL:jdbc:postgresql://127.0.0.1:5432/sayai}
+    username: ${SAYAI_DB_USER:sayai}
+    password: ${SAYAI_DB_PASSWORD:sayai_dev_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 4
+      connection-timeout: 10000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${SAYAI_REDIS_HOST:127.0.0.1}
+      port: ${SAYAI_REDIS_PORT:6379}
+      password: ${SAYAI_REDIS_PASSWORD:}
+      timeout: 3s
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+sayai:
+  data-dir: ${SAYAI_DATA_DIR:./data}
+  public-base: ${SAYAI_PUBLIC_BASE:}
+  realesrgan-bin: ${SAYAI_REALESRGAN_BIN:}
+  redis:
+    enabled: ${SAYAI_REDIS_ENABLED:true}
+    event-channel: sayai:studio:events
+  scheduler:
+    enabled: true
+    dispatch-interval-ms: 400
+    max-remote-concurrency: 4
+    max-local-concurrency: 2
+  security:
+    jwt-secret: ${SAYAI_JWT_SECRET:sayai-enterprise-jwt-signing-secret-key-at-least-32-bytes}
+    jwt-expiration-seconds: ${SAYAI_JWT_EXPIRATION_SECONDS:604800}
+    credential-secret: ${SAYAI_CREDENTIAL_SECRET:sayai-aes-gcm-credential-secret!}
+    # 开发联调阶段允许未携带令牌的前端回退至默认工作空间，生产环境设为 false 强制鉴权
+    allow-anonymous-default-workspace: ${SAYAI_ALLOW_ANONYMOUS_DEFAULT:true}

@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sayai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sayai
+      POSTGRES_USER: sayai
+      POSTGRES_PASSWORD: sayai_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - sayai_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sayai -d sayai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sayai-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - sayai_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  sayai_pg_data:
+  sayai_redis_data:

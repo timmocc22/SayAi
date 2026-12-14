@@ -1,0 +1,68 @@
+#!/bin/bash
+# Open this SayAi build. Data stays in this package.
+export PATH="/usr/local/bin:/opt/homebrew/bin:${HOME}/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PKG" || exit 1
+mkdir -p "$PKG/data" "$PKG/logs"
+
+if [[ -f "$PKG/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$PKG/.env"
+  set +a
+fi
+export SAYAI_HOST="${SAYAI_HOST:-127.0.0.1}"
+export SAYAI_PORT="${SAYAI_PORT:-8787}"
+export SAYAI_DATA_DIR="$PKG/data"
+
+PAGE="http://127.0.0.1:5173/"
+HEALTH="http://127.0.0.1:${SAYAI_PORT}/api/health"
+LOG="$PKG/logs/studio.log"
+PIDFILE="$PKG/logs/studio.pid"
+
+alert() {
+  osascript -e "display alert \"SayAi\" message \"$1\"" >/dev/null 2>&1 || echo "SayAi: $1" >&2
+}
+
+studio_up() {
+  curl -fsS --max-time 2 "$PAGE" 2>/dev/null | grep -q "<title>SayAi</title>" \
+    && curl -fsS --max-time 2 "$HEALTH" 2>/dev/null | grep -q '"providers"'
+}
+
+if studio_up; then
+  open "$PAGE"
+  exit 0
+fi
+
+if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:"$SAYAI_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  alert "5173 或 ${SAYAI_PORT} 已被其他程序占用，SayAi 没有打开。"
+  exit 1
+fi
+
+/usr/bin/python3 - "$PKG" "$LOG" <<'PY' &
+import os, sys
+pkg, log = sys.argv[1], sys.argv[2]
+os.chdir(pkg)
+os.setsid()
+fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+os.dup2(fd, 1)
+os.dup2(fd, 2)
+os.close(fd)
+os.execvp("corepack", ["corepack", "pnpm", "dev"])
+PY
+echo $! >"$PIDFILE"
+
+for _ in $(seq 1 80); do
+  if studio_up; then
+    open "$PAGE"
+    exit 0
+  fi
+  if ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    break
+  fi
+  sleep 0.25
+done
+
+alert "片场没有打开。请查看 logs/studio.log。"
+exit 1

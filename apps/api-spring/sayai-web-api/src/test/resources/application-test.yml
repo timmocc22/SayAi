@@ -1,0 +1,25 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  datasource:
+    url: jdbc:h2:mem:sayai_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+management:
+  health:
+    redis:
+      enabled: false
+
+sayai:
+  data-dir: ./target/test-data
+  redis:
+    enabled: false
+  scheduler:
+    enabled: true
+    dispatch-interval-ms: 150
+  security:
+    allow-anonymous-default-workspace: false

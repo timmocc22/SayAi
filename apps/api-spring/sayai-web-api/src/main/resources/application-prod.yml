@@ -1,0 +1,8 @@
+# 生产环境 API 节点配置：强制多租户 JWT 鉴权，关闭 API 进程内嵌任务轮询，交由独立的 sayai-worker 集群异步执行
+sayai:
+  redis:
+    enabled: true
+  scheduler:
+    enabled: false
+  security:
+    allow-anonymous-default-workspace: false

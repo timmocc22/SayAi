@@ -1,0 +1,20 @@
+{
+  "name": "sayai",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @sayai/api --filter @sayai/studio dev",
+    "dev:spring": "cd apps/api-spring && ./mvnw -pl sayai-web-api spring-boot:run",
+    "dev:spring:local": "cd apps/api-spring && ./mvnw -pl sayai-web-api spring-boot:run -Dspring-boot.run.profiles=local",
+    "dev:spring:worker": "cd apps/api-spring && ./mvnw -pl sayai-worker spring-boot:run",
+    "start": "pnpm dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm --filter @sayai/api test",
+    "test:spring": "cd apps/api-spring && ./mvnw test",
+    "tauri:dev": "pnpm --filter @sayai/desktop dev"
+  }
+}

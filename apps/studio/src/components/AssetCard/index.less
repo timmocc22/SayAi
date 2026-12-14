@@ -1,0 +1,56 @@
+@import "../../styles/variables.less";
+
+.asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: @radius-md;
+  border: 1px solid @border-subtle;
+  background: @bg-elevated;
+
+  &.bound {
+    border-color: @accent;
+  }
+}
+
+.asset-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.asset-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.asset-desc {
+  margin: 0;
+  font-size: 12px;
+  color: @text-muted;
+}
+
+.angle-ai-btn {
+  height: 48px;
+  padding: 0 9px;
+  border-radius: @radius-sm;
+  border: 1px dashed @accent;
+  background: @accent-soft;
+  color: @text-primary;
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.variant-block {
+  border-top: 1px solid @border-subtle;
+  padding-top: 6px;
+}

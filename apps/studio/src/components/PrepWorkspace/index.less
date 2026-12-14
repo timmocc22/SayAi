@@ -1,0 +1,23 @@
+@import "../../styles/variables.less";
+
+.prep-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+  background: @bg-canvas;
+}
+
+.prep-left {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 22px;
+  background: @bg-surface;
+  border-right: 1px solid fade(@border-subtle, 70%);
+}
+
+.prep-right {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+}

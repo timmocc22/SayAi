@@ -1,0 +1,14 @@
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+*.log
+logs/
+dist/
+.DS_Store
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/api-spring/target/
+apps/api-spring/*/target/
+bin/realesrgan/

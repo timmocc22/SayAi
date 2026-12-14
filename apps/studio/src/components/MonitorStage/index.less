@@ -1,0 +1,156 @@
+@import "../../styles/variables.less";
+
+.monitor-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid @border-subtle;
+}
+
+.monitor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: @bg-surface;
+  border-bottom: 1px solid @border-subtle;
+}
+
+.monitor-title-row,
+.monitor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.monitor-badge {
+  font-weight: 600;
+}
+
+.monitor-meta {
+  font-family: @font-mono;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: @text-secondary;
+  background: @bg-elevated;
+  padding: 2px 7px;
+  border-radius: 4px;
+
+  &.monitor-meta-live {
+    color: @text-primary;
+    background: @accent-soft;
+    border: 1px solid @accent;
+  }
+}
+
+.monitor-viewport {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: radial-gradient(circle at center, #14171f 0%, #090a0d 100%);
+}
+
+.monitor-video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: @radius-md;
+  background: #000;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+.monitor-empty {
+  text-align: center;
+  max-width: 420px;
+  padding: 24px;
+  border: 1px dashed @border-strong;
+  border-radius: @radius-md;
+  background: rgba(20, 22, 27, 0.6);
+}
+
+.monitor-empty-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.monitor-empty-sub {
+  margin: 0;
+  color: @text-secondary;
+  font-size: 12px;
+}
+
+.version-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: @bg-surface;
+  border-top: 1px solid @border-subtle;
+  overflow-x: auto;
+}
+
+.strip-label {
+  font-size: 12px;
+  color: @text-secondary;
+  white-space: nowrap;
+}
+
+.version-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.version-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: @radius-sm;
+  border: 1px solid @border-subtle;
+  background: @bg-elevated;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+
+  &.active {
+    border-color: @accent;
+    background: @accent-soft;
+  }
+
+  &.chosen {
+    border-color: @ok;
+  }
+}
+
+.chip-provider {
+  color: @text-secondary;
+  font-size: 11px;
+}
+
+.chip-elapsed {
+  font-family: @font-mono;
+  font-variant-numeric: tabular-nums;
+  color: @text-secondary;
+  font-size: 11px;
+}
+
+.chip-star {
+  color: @warn;
+}
+
+.degradation-bar {
+  margin-left: auto;
+  font-size: 11px;
+  color: @warn;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}

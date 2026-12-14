@@ -1,0 +1,47 @@
+@import "../../styles/variables.less";
+
+.job-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: @radius-md;
+  border: 1px solid @border-subtle;
+  background: @bg-elevated;
+}
+
+.job-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.job-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: @text-secondary;
+}
+
+.job-error {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: @radius-sm;
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.job-degradations {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: @warn;
+}
+
+.job-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
