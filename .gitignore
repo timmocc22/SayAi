@@ -12,3 +12,6 @@ apps/desktop/src-tauri/gen/
 apps/api-spring/target/
 apps/api-spring/*/target/
 bin/realesrgan/
+.venv/
+__pycache__/
+*.pyc
