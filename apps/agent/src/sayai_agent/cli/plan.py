@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from sayai_agent.planner import plan_storyboard
+from sayai_agent.agents.planner import plan_storyboard
 
 
 def main() -> None:
@@ -28,12 +28,16 @@ def main() -> None:
 
     print("\n场景设定：")
     for scene in plan.scenes:
-        print(f"  - [{scene.id}] {scene.name}（{scene.timeOfDay} / {scene.lighting}）：{scene.description}")
+        print(
+            f"  - [{scene.id}] {scene.name}（{scene.timeOfDay} / {scene.lighting}）：{scene.description}"
+        )
 
     print("\n分镜列表：")
     for idx, shot in enumerate(plan.shots, start=1):
         cam = shot.camera
-        print(f"  {idx}. {shot.title}（{shot.durationSec}s | 场景 {shot.sceneId} | 运镜 {cam.move}/{cam.speed}/{cam.amplitude} | 风格 {shot.style}）")
+        print(
+            f"  {idx}. {shot.title}（{shot.durationSec}s | 场景 {shot.sceneId} | 运镜 {cam.move}/{cam.speed}/{cam.amplitude}）"
+        )
         print(f"     画面提示词：{shot.prompt}")
         if shot.note:
             print(f"     导演备注：{shot.note}")

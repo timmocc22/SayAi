@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
-const springDir = path.join(rootDir, "apps", "api-spring");
+const springDir = path.join(rootDir, "apps", "backend");
 const isWin = process.platform === "win32";
 const mvnw = isWin ? path.join(springDir, "mvnw.cmd") : path.join(springDir, "mvnw");
 

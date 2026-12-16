@@ -1,19 +1,10 @@
 import json
-import os
-from pathlib import Path
 
-from dotenv import load_dotenv
-from openai import OpenAI
 from pydantic import ValidationError
 
-from sayai_agent.schemas import StoryboardPlan
-
-# 向上定位 SayAi 根目录的 .env，避免在 apps/agent 重复维护密钥
-REPO_ROOT = Path(__file__).resolve().parents[4]
-load_dotenv(REPO_ROOT / ".env")
-
-DEFAULT_BASE_URL = "https://api.deepseek.com"
-DEFAULT_MODEL = "deepseek-chat"
+from sayai_agent.clients.llm import create_llm_client
+from sayai_agent.config import get_deepseek_model
+from sayai_agent.schemas.storyboard import StoryboardPlan
 
 
 def build_system_prompt() -> str:
@@ -30,19 +21,9 @@ def build_system_prompt() -> str:
     )
 
 
-def create_client() -> OpenAI:
-    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError(
-            "未检测到环境变量 DEEPSEEK_API_KEY。请在仓库根目录的 .env 文件中添加该配置后重试。"
-        )
-    base_url = os.getenv("DEEPSEEK_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
-    return OpenAI(api_key=api_key, base_url=base_url)
-
-
 def plan_storyboard(idea: str, shot_count: int = 4, max_retries: int = 1) -> StoryboardPlan:
-    client = create_client()
-    model = os.getenv("DEEPSEEK_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    client = create_llm_client()
+    model = get_deepseek_model()
 
     messages: list[dict[str, str]] = [
         {"role": "system", "content": build_system_prompt()},

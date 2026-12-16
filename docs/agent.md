@@ -11,16 +11,31 @@
 
 ```text
 apps/agent/
-├── pyproject.toml                  # 项目元数据与依赖声明（Python >= 3.11）
+├── pyproject.toml                  # 项目元数据、依赖与 CLI 脚本入口（Python >= 3.11）
 ├── uv.lock                         # uv 依赖锁文件
 └── src/sayai_agent/
-    ├── __init__.py
-    ├── schemas.py                  # Pydantic 数据契约，与 packages/contracts/src/domain.ts 对齐
-    ├── planner.py                  # 分镜策划器：LLM 客户端封装、JSON Schema 约束与自修复重试
-    ├── cli.py                      # 分镜策划器的命令行入口
-    ├── tools.py                    # 工具层：后端 API 封装、Function Calling 定义与统一分发
-    ├── agent.py                    # ProducerAgent：对话上下文管理与手写 ReAct 循环
-    └── chat.py                     # 制片助理的命令行入口（交互模式 / 单次模式）
+    ├── __init__.py                 # 顶层导出入口
+    ├── config.py                   # 环境变量加载（向上定位根目录 .env）与默认配置
+    ├── clients/                    # 外部服务客户端层
+    │   ├── __init__.py
+    │   ├── llm.py                  # OpenAI / DeepSeek 客户端工厂
+    │   └── sayai_api.py            # SayAi 后端 HTTP 请求封装
+    ├── schemas/                    # Pydantic 数据契约层（与 packages/contracts/src/domain.ts 对齐）
+    │   ├── __init__.py
+    │   └── storyboard.py           # CameraPath / SceneDef / PlannedShot / StoryboardPlan
+    ├── agents/                     # Agent 与核心推理编排层
+    │   ├── __init__.py
+    │   ├── planner.py              # 分镜策划器：JSON Schema 约束与自修复重试
+    │   └── producer.py             # ProducerAgent：对话上下文管理与手写 ReAct 循环
+    ├── tools/                      # 工具定义、实现与分发层
+    │   ├── __init__.py
+    │   ├── definitions.py          # Function Calling 工具说明书（TOOL_DEFINITIONS）
+    │   ├── handlers.py             # 后端工具函数实现与 TOOL_HANDLERS 映射
+    │   └── registry.py             # 工具确认与执行分发（confirm_tool / execute_tool）
+    └── cli/                        # 命令行入口层
+        ├── __init__.py
+        ├── plan.py                 # 分镜策划 CLI（sayai-plan）
+        └── chat.py                 # 制片助理 CLI（sayai-chat）
 ```
 
 ---
@@ -30,12 +45,12 @@ apps/agent/
 ```mermaid
 flowchart LR
     User["用户 (CLI)"]
-    CLI["cli.py\n分镜策划入口"]
-    Chat["chat.py\n制片助理入口"]
-    Planner["planner.py\n结构化输出 + 自修复重试"]
-    Schemas["schemas.py\nPydantic Schema"]
-    Agent["agent.py\nProducerAgent (ReAct 循环)"]
-    Tools["tools.py\n工具定义与 HTTP 分发"]
+    CLI["cli/plan.py\n分镜策划入口"]
+    Chat["cli/chat.py\n制片助理入口"]
+    Planner["agents/planner.py\n结构化输出 + 自修复重试"]
+    Schemas["schemas/storyboard.py\nPydantic Schema"]
+    Agent["agents/producer.py\nProducerAgent (ReAct 循环)"]
+    Tools["tools/\n工具定义、实现与分发"]
     LLM["DeepSeek / OpenAI 兼容模型"]
     API["SayAi 本地后端\nhttp://127.0.0.1:8787/api"]
 
@@ -55,9 +70,9 @@ flowchart LR
 
 ### 1. 分镜策划：结构化输出与自动纠错
 
-涉及文件：`schemas.py`、`planner.py`、`cli.py`。
+涉及文件：`schemas/storyboard.py`、`agents/planner.py`、`cli/plan.py`。
 
-#### 1.1 跨语言数据契约（`schemas.py`）
+#### 1.1 跨语言数据契约（`schemas/storyboard.py`）
 
 为了确保 Python 端规划出的分镜可直接对接 SayAi 后端与视频生成供应商，`schemas.py` 中的字段名与枚举取值严格对齐 `packages/contracts/src/domain.ts`：
 
@@ -69,10 +84,10 @@ flowchart LR
 - `PlannedShot`：单镜标题、画面生成提示词 `prompt`、导演备注 `note`、时长 `durationSec`（约束在 `4..15` 秒，兼容 Seedance / MiniMax 默认时长区间）、运镜 `camera`、关联场景 `sceneId`
 - `StoryboardPlan`：顶层结构，包含项目标题 `name`、导播稿 `directorScript`、口播稿 `voiceoverScript`、场景列表 `scenes`（至少 1 个）和分镜列表 `shots`（2 到 8 个）
 
-#### 1.2 LLM 客户端与环境变量（`planner.py`）
+#### 1.2 LLM 客户端与环境变量（`config.py` / `clients/llm.py`）
 
-- 启动时通过 `Path(__file__).resolve().parents[4] / ".env"` 定位仓库根目录的 `.env`，无需在 `apps/agent` 中重复维护密钥。
-- 使用 `openai.OpenAI` 客户端，默认对接 DeepSeek（`https://api.deepseek.com`、`deepseek-chat`），也可通过环境变量切换任意 OpenAI 兼容接口。
+- 启动时由 `config.py` 向上查找包含 `.env` 或 `pnpm-workspace.yaml` 的仓库根目录并加载 `.env`，无需在 `apps/agent` 中重复维护密钥。
+- `clients/llm.py` 封装 `openai.OpenAI` 客户端，默认对接 DeepSeek（`https://api.deepseek.com`、`deepseek-chat`），也可通过环境变量切换任意 OpenAI 兼容接口。
 
 #### 1.3 Schema 约束 + 校验失败自修复（`plan_storyboard`）
 
@@ -84,9 +99,9 @@ flowchart LR
 
 ### 2. 制片助理：手写 ReAct 工具调用循环
 
-涉及文件：`tools.py`、`agent.py`、`chat.py`。
+涉及文件：`tools/`、`clients/sayai_api.py`、`agents/producer.py`、`cli/chat.py`。
 
-#### 2.1 工具层设计（`tools.py`）
+#### 2.1 工具层设计（`tools/`）
 
 工具层采用标准的三段式结构：**执行函数** + **模型工具说明书（`TOOL_DEFINITIONS`）** + **分发路由（`TOOL_HANDLERS` / `execute_tool`）**。
 
@@ -105,7 +120,7 @@ flowchart LR
 - **上下文裁剪**：后端 `GET /api/projects/:id` 返回的完整 `ProjectBundle` 包含大量历史版本、素材与成片信息；`get_project_detail` 只提取模型推理所需的精简字段，且任务列表 `recentJobs` 仅保留最近 10 条，避免无谓消耗上下文窗口。
 - **错误降级为工具结果**：`_request` 与 `execute_tool` 捕获后端连接失败、非 2xx HTTP 状态码、工具未注册、非法 JSON、参数不匹配等异常，统一封装为 `{"error": "..."}` JSON 字符串返还给模型，让模型能理解失败原因并给用户友好提示（例如提醒先执行 `pnpm dev` 启动后端），而不导致主循环崩溃。
 
-#### 2.2 ReAct 主循环（`ProducerAgent` in `agent.py`）
+#### 2.2 ReAct 主循环（`ProducerAgent` in `agents/producer.py`）
 
 `ProducerAgent` 维护实例级的 `self.messages` 实现多轮对话记忆，单次 `run(user_input, on_tool_call, on_tool_result)` 的执行流程如下：
 
@@ -165,16 +180,18 @@ sequenceDiagram
 
 ```bash
 # 1) 分镜策划（独立调用 LLM，不依赖 SayAi 后端）
-uv run python -m sayai_agent.cli "赛博朋克雨夜，一只机械猫在霓虹屋顶追逐全息蝴蝶" --shots 4
+uv run sayai-plan "赛博朋克雨夜，一只机械猫在霓虹屋顶追逐全息蝴蝶" --shots 4
+# 或通过模块方式运行：uv run python -m sayai_agent.cli.plan ...
 
 # 输出原始 JSON（便于管道处理或调试）
-uv run python -m sayai_agent.cli "清晨海边咖啡馆的一杯手冲咖啡" --shots 3 --json
+uv run sayai-plan "清晨海边咖啡馆的一杯手冲咖啡" --shots 3 --json
 
 # 2) 制片助理（需先在仓库根目录运行 pnpm dev 启动后端）
-uv run python -m sayai_agent.chat
+uv run sayai-chat
+# 或通过模块方式运行：uv run python -m sayai_agent.cli.chat
 
 # 单次提问模式（执行后直接退出）
-uv run python -m sayai_agent.chat --once "查看当前工作区有哪些项目，以及哪些视频供应商已配置就绪"
+uv run sayai-chat --once "查看当前工作区有哪些项目，以及哪些视频供应商已配置就绪"
 ```
 
 ---
