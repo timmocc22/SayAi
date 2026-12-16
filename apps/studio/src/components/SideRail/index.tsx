@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Bot,
   Clapperboard,
   FileText,
   Film,
@@ -38,6 +39,7 @@ export function SideRail() {
   const createSeries = useStudio((s) => s.createSeries);
   const setSettingsOpen = useStudio((s) => s.setSettingsOpen);
   const setLoginOpen = useStudio((s) => s.setLoginOpen);
+  const setAgentOpen = useStudio((s) => s.setAgentOpen);
 
   const [collapsed, setCollapsed] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -192,6 +194,16 @@ export function SideRail() {
       </div>
 
       <div className="rail-foot">
+        <button
+          type="button"
+          className="rail-nav-btn"
+          title={collapsed ? "制片助理" : undefined}
+          onClick={() => setAgentOpen(true)}
+        >
+          <Bot className="rail-nav-icon" />
+          {!collapsed ? <span className="rail-nav-label">制片助理</span> : null}
+        </button>
+
         <button
           type="button"
           className="rail-nav-btn"

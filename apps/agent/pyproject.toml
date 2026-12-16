@@ -5,7 +5,7 @@ description = "SayAi 视频分镜策划与 Agent 学习服务"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.168.1",
-    "httpx>=0.28.0",
+    "httpx[socks]>=0.28.0",
     "openai>=1.70.0",
     "pydantic>=2.10.0",
     "python-dotenv>=1.1.0",

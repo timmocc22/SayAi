@@ -54,6 +54,7 @@ export type StudioState = {
   loginOpen: boolean;
   jobsOpen: boolean;
   historyOpen: boolean;
+  agentOpen: boolean;
   dirty: boolean;
   saveLabel: string;
   toast: ToastMessage | null;
@@ -130,6 +131,7 @@ export type StudioState = {
   setLoginOpen: (open: boolean) => void;
   setJobsOpen: (open: boolean) => void;
   setHistoryOpen: (open: boolean) => void;
+  setAgentOpen: (open: boolean) => void;
   notify: (
     text: string,
     type?: "info" | "error",
@@ -257,6 +259,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   loginOpen: false,
   jobsOpen: false,
   historyOpen: false,
+  agentOpen: false,
   dirty: false,
   saveLabel: "",
   toast: null,
@@ -553,6 +556,10 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   setHistoryOpen(historyOpen) {
     set({ historyOpen });
+  },
+
+  setAgentOpen(agentOpen) {
+    set({ agentOpen });
   },
 
   patchProject(partial) {

@@ -18,5 +18,7 @@ export { TimelineView } from "./TimelineView";
 export { SettingsModal } from "./SettingsModal";
 export { LoginModal } from "./LoginModal";
 export { JobsDrawer } from "./JobsDrawer";
+export { AgentChatPanel } from "./AgentChatPanel";
+export { AgentDrawer } from "./AgentDrawer";
 export { HistoryModal } from "./HistoryModal";
 export { ImagePreviewModal } from "./ImagePreviewModal";

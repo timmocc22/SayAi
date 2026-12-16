@@ -44,7 +44,8 @@ def request_sayai_api(
     url = f"{get_sayai_base_url()}{path}"
     headers = get_sayai_request_headers() or None
     try:
-        with httpx.Client(timeout=10.0) as client:
+        # 本地主后端回环请求不读取系统代理环境变量，避免被本机 SOCKS/HTTP 代理劫持
+        with httpx.Client(timeout=10.0, trust_env=False) as client:
             response = client.request(method, url, json=json_body, headers=headers)
             response.raise_for_status()
             return response.json()

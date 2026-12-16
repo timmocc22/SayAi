@@ -3,6 +3,7 @@ import { CAMERA_MOVES } from "@sayai/contracts";
 import {
   ArrowRight,
   ArrowUp,
+  Bot,
   Clapperboard,
   Download,
   ExternalLink,
@@ -27,6 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useStudio } from "../../store";
 import type { DeliverySpec, SeriesWithEpisodes } from "../../types";
+import { AgentChatPanel } from "../AgentChatPanel";
 import {
   buildStoryboardHtmlDocument,
   downloadStoryboardHtml,
@@ -113,6 +115,7 @@ export function SeriesManagerTab() {
 
   const [composerText, setComposerText] = useState("");
   const [followUpText, setFollowUpText] = useState("");
+  const [heroMode, setHeroMode] = useState<"director" | "agent">("director");
   const [planTab, setPlanTab] = useState<"manuscript" | "shots" | "assets">("manuscript");
   const [composerStyleId, setComposerStyleId] = useState<string>("");
   const [composerDelivery, setComposerDelivery] = useState<string>("1920x1080");
@@ -921,61 +924,92 @@ export function SeriesManagerTab() {
   return (
     <>
       <section className="director-hero">
-        <div className="director-console">
-          <input
-            ref={mdInputRef}
-            type="file"
-            accept=".md,.markdown,text/markdown"
-            className="hidden"
-            onChange={(e) => void handleMdImport(e)}
-          />
+        <div className="hero-mode-switch" role="tablist" aria-label="创作模式切换">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={heroMode === "director"}
+            className={`hero-mode-btn ${heroMode === "director" ? "active" : ""}`}
+            onClick={() => setHeroMode("director")}
+          >
+            <Sparkles className="size-3.5" />
+            <span>导演策划</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={heroMode === "agent"}
+            className={`hero-mode-btn ${heroMode === "agent" ? "active" : ""}`}
+            onClick={() => setHeroMode("agent")}
+          >
+            <Bot className="size-3.5" />
+            <span>制片助理 Agent</span>
+          </button>
+        </div>
 
-          <textarea
-            className="composer-textarea"
-            placeholder="输入故事想法、分场剧本，或导入 .md 文件，导演 Agent 会在此输出分镜方案并支持对话调整（Enter 发送）..."
-            value={composerText}
-            disabled={composerBusy}
-            onChange={(e) => setComposerText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void handleAgentSubmit();
-              }
-            }}
-          />
-
-          <div className="composer-bar">
-            {renderTargetControls(true)}
-
-            <div className="composer-bar-right">
-              <span className="chat-input-hint">Enter 发送 · Shift+Enter 换行</span>
-
-              <button
-                type="button"
-                className="director-submit-btn"
-                title="开始拆镜对话 (Enter)"
-                disabled={!composerText.trim() || composerBusy}
-                onClick={() => void handleAgentSubmit()}
-              >
-                {composerBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
-              </button>
-            </div>
+        {heroMode === "agent" ? (
+          <div className="director-console agent-hero-console">
+            <AgentChatPanel variant="embedded" active={heroMode === "agent"} />
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="director-console">
+              <input
+                ref={mdInputRef}
+                type="file"
+                accept=".md,.markdown,text/markdown"
+                className="hidden"
+                onChange={(e) => void handleMdImport(e)}
+              />
 
-        <div className="blueprint-row">
-          {DRAMA_BLUEPRINTS.map((bp) => (
-            <button
-              key={bp.label}
-              type="button"
-              className="blueprint-chip"
-              onClick={() => setComposerText(bp.text)}
-            >
-              <span className="bp-tag">{bp.tag}</span>
-              <span>{bp.label}</span>
-            </button>
-          ))}
-        </div>
+              <textarea
+                className="composer-textarea"
+                placeholder="输入故事想法、分场剧本，或导入 .md 文件，导演 Agent 会在此输出分镜方案并支持对话调整（Enter 发送）..."
+                value={composerText}
+                disabled={composerBusy}
+                onChange={(e) => setComposerText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void handleAgentSubmit();
+                  }
+                }}
+              />
+
+              <div className="composer-bar">
+                {renderTargetControls(true)}
+
+                <div className="composer-bar-right">
+                  <span className="chat-input-hint">Enter 发送 · Shift+Enter 换行</span>
+
+                  <button
+                    type="button"
+                    className="director-submit-btn"
+                    title="开始拆镜对话 (Enter)"
+                    disabled={!composerText.trim() || composerBusy}
+                    onClick={() => void handleAgentSubmit()}
+                  >
+                    {composerBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="blueprint-row">
+              {DRAMA_BLUEPRINTS.map((bp) => (
+                <button
+                  key={bp.label}
+                  type="button"
+                  className="blueprint-chip"
+                  onClick={() => setComposerText(bp.text)}
+                >
+                  <span className="bp-tag">{bp.tag}</span>
+                  <span>{bp.label}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="hub-showcase">

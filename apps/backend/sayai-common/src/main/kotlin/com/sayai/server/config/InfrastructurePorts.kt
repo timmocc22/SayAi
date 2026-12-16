@@ -14,6 +14,7 @@ class SayAiProperties {
     var redis: RedisProps = RedisProps()
     var scheduler: SchedulerProps = SchedulerProps()
     var security: SecurityProps = SecurityProps()
+    var agent: AgentProps = AgentProps()
 
     fun normalizedPublicBase(): String? {
         val trimmed = publicBase.trim().trimEnd('/')
@@ -50,6 +51,11 @@ class SayAiProperties {
         var jwtExpirationSeconds: Long = 604800
         var credentialSecret: String = "sayai-aes-gcm-credential-secret!"
         var allowAnonymousDefaultWorkspace: Boolean = true
+    }
+
+    class AgentProps {
+        var baseUrl: String = "http://127.0.0.1:8790"
+        var timeoutSeconds: Long = 180
     }
 }
 

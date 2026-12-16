@@ -1,4 +1,5 @@
 import {
+  AgentDrawer,
   HistoryModal,
   InspectorPanel,
   JobsDrawer,
@@ -60,6 +61,7 @@ export function StudioPage() {
       <SettingsModal />
       <LoginModal />
       <JobsDrawer />
+      <AgentDrawer />
       <HistoryModal />
 
       {toast ? (

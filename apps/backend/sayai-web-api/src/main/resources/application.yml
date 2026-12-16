@@ -74,3 +74,6 @@ sayai:
     credential-secret: ${SAYAI_CREDENTIAL_SECRET:sayai-aes-gcm-credential-secret!}
     # 开发联调阶段允许未携带令牌的前端回退至默认工作空间，生产环境设为 false 强制鉴权
     allow-anonymous-default-workspace: ${SAYAI_ALLOW_ANONYMOUS_DEFAULT:true}
+  agent:
+    base-url: ${SAYAI_AGENT_BASE_URL:http://127.0.0.1:8790}
+    timeout-seconds: ${SAYAI_AGENT_TIMEOUT_SECONDS:180}
