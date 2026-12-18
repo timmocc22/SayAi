@@ -57,3 +57,11 @@ def get_agent_port() -> int:
         return int(raw)
     except ValueError:
         return DEFAULT_AGENT_PORT
+
+
+def get_agent_db_path() -> Path:
+    """读取 Agent 会话检查点 SQLite 文件路径，未配置时默认存放在仓库 data 目录。"""
+    explicit = os.getenv("SAYAI_AGENT_DB_PATH", "").strip()
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    return REPO_ROOT / "data" / "agent-checkpoints.sqlite"

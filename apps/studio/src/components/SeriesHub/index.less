@@ -118,6 +118,13 @@
     display: flex;
     flex-direction: column;
   }
+
+  &.is-stage-scroll {
+    padding: 58px 36px 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 .hub-container {
@@ -126,7 +133,8 @@
   flex-direction: column;
   gap: 36px;
 
-  &.is-chat-container {
+  &.is-chat-container,
+  &.is-stage-container {
     flex: 1;
     min-height: 0;
     height: 100%;
@@ -134,12 +142,24 @@
   }
 }
 
-/* ===== 毛玻璃透光 Agent 主创作区（无废话大标语） ===== */
 .director-hero {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+}
+
+.director-bottom-dock {
+  margin-top: auto;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
 .director-console {
@@ -1246,253 +1266,6 @@
   }
 }
 
-/* ===== 下方剧集片单区 ===== */
-.hub-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.showcase-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.series-tabs-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.series-filter-tab {
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: @text-secondary;
-  font-size: 13px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    color: #ffffff;
-  }
-
-  &.active {
-    background: linear-gradient(120deg, rgba(30, 38, 56, 0.88) 0%, rgba(56, 189, 248, 0.18) 100%);
-    border-color: rgba(125, 211, 252, 0.28);
-    color: #ffffff;
-
-    .series-tab-count {
-      color: #bae6fd;
-    }
-  }
-}
-
-.series-tab-count {
-  font-size: 11px;
-  font-family: @font-mono;
-  color: @text-muted;
-}
-
-.showcase-bar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.showcase-search {
-  position: relative;
-  width: 210px;
-}
-
-/* 分集媒体卡网格（暗调电影氛围渐变底色） */
-.episodes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 18px;
-}
-
-.episode-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  cursor: pointer;
-
-  &:hover {
-    .episode-thumb {
-      border-color: rgba(125, 211, 252, 0.42);
-      transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    }
-
-    .episode-enter-hint {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-}
-
-.episode-thumb {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #161b26 0%, #0f131b 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-
-  &.tone-1 {
-    background:
-      radial-gradient(ellipse 80% 70% at 80% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 65%),
-      radial-gradient(ellipse 70% 70% at 15% 90%, rgba(99, 102, 241, 0.22) 0%, transparent 65%),
-      #101522;
-  }
-
-  &.tone-2 {
-    background:
-      radial-gradient(ellipse 80% 70% at 22% 20%, rgba(45, 212, 191, 0.2) 0%, transparent 65%),
-      radial-gradient(ellipse 70% 70% at 82% 88%, rgba(59, 130, 246, 0.22) 0%, transparent 65%),
-      #0e1720;
-  }
-
-  &.tone-3 {
-    background:
-      radial-gradient(ellipse 80% 70% at 78% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 65%),
-      radial-gradient(ellipse 70% 70% at 20% 88%, rgba(56, 189, 248, 0.16) 0%, transparent 65%),
-      #131424;
-  }
-
-  &.tone-4 {
-    background:
-      radial-gradient(ellipse 80% 70% at 25% 18%, rgba(96, 165, 250, 0.2) 0%, transparent 65%),
-      radial-gradient(ellipse 70% 70% at 80% 85%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
-      #101620;
-  }
-
-  img,
-  video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-}
-
-.episode-thumb-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.28);
-}
-
-.episode-ep-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(9, 11, 16, 0.68);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  font-family: @font-mono;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.episode-status-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 500;
-  background: rgba(34, 197, 94, 0.16);
-  border: 1px solid rgba(34, 197, 94, 0.34);
-  color: #86efac;
-}
-
-.episode-enter-hint {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: rgba(9, 11, 16, 0.78);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 500;
-  opacity: 0;
-  transform: translateX(4px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.episode-card-body {
-  padding: 0 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.episode-card-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: @text-primary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.episode-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: @text-muted;
-}
-
-.episode-add-card {
-  aspect-ratio: 16 / 9;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  background: rgba(18, 22, 32, 0.42);
-  backdrop-filter: blur(10px);
-  color: @text-secondary;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background: rgba(28, 34, 48, 0.65);
-    border-color: rgba(125, 211, 252, 0.38);
-    color: #ffffff;
-  }
-}
-
 /* ===== 风格 / 提示词 / 运镜库 ===== */
 .library-pane {
   display: flex;
@@ -1653,11 +1426,11 @@
 }
 
 .hero-mode-switch {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
-  margin-bottom: 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(16, 19, 27, 0.72);
@@ -1691,6 +1464,12 @@
 }
 
 .agent-hero-console {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
   padding: 0 !important;
   overflow: hidden;
 }

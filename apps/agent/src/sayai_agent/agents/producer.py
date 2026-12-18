@@ -1,10 +1,12 @@
 import json
+import uuid
 from typing import Any, Callable
 
 from pydantic import ValidationError
 
 from sayai_agent.clients.llm import create_llm_client
 from sayai_agent.config import get_deepseek_model
+from sayai_agent.storage import CheckpointStore
 from sayai_agent.tools import (
     TOOL_DEFINITIONS,
     ToolRiskLevel,
@@ -64,14 +66,63 @@ def _default_terminal_confirm(
 class ProducerAgent:
     """SayAi 制片助理 Agent，维护单个会话的上下文历史并驱动 ReAct 工具调用循环。"""
 
-    def __init__(self, max_steps: int = 8) -> None:
+    def __init__(
+        self,
+        max_steps: int = 8,
+        session_id: str | None = None,
+        store: CheckpointStore | None = None,
+    ) -> None:
         self.client = create_llm_client()
         self.model = get_deepseek_model()
         # 单轮对话中允许模型连续发起工具调用的最大步数，用于防止死循环
         self.max_steps = max_steps
+        self.session_id = (session_id or "").strip() or str(uuid.uuid4())
+        self.store = store
+        self.current_turn = 0
         self.messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT}
         ]
+        if self.store is not None:
+            self.store.ensure_session(self.session_id, self.model, SYSTEM_PROMPT)
+            self._reload_from_store()
+
+    def _reload_from_store(self) -> None:
+        """从检查点存储重新同步内存消息列表与当前轮次，保持状态一致。"""
+        if self.store is None:
+            return
+        loaded = self.store.load_messages(self.session_id)
+        if loaded and loaded[0].get("role") == "system":
+            # 恢复历史会话时同步最新的系统提示词，确保新工具规则即时生效
+            loaded[0] = {"role": "system", "content": SYSTEM_PROMPT}
+            self.messages = loaded
+        else:
+            self.messages = [{"role": "system", "content": SYSTEM_PROMPT}, *loaded]
+        self.current_turn = self.store.get_current_turn_index(self.session_id)
+
+    def _record_message(self, message: dict[str, Any]) -> None:
+        """统一记录消息到内存列表，并在启用检查点存储时同步持久化。"""
+        self.messages.append(message)
+        if self.store is not None:
+            self.store.append_message(self.session_id, self.current_turn, message)
+
+    def _begin_turn(self, user_input: str) -> None:
+        """开启新一轮对话：递增轮次号并记录用户输入消息。"""
+        self.current_turn += 1
+        self._record_message({"role": "user", "content": user_input})
+
+    def list_turns(self) -> list[dict[str, Any]]:
+        """返回当前会话的有效轮次摘要列表。"""
+        if self.store is None:
+            return []
+        return self.store.list_turns(self.session_id)
+
+    def rollback_to_turn(self, target_turn: int) -> int:
+        """回滚到指定轮次结束后的状态，并同步刷新内存上下文。"""
+        if self.store is None:
+            raise RuntimeError("当前 Agent 未启用持久化存储，无法执行回滚。")
+        affected = self.store.rollback_to_turn(self.session_id, target_turn)
+        self._reload_from_store()
+        return affected
 
     def run(
         self,
@@ -82,7 +133,7 @@ class ProducerAgent:
     ) -> str:
         """面向命令行（sayai-chat）的执行入口，内置高风险工具的中断与人工确认机制。"""
         confirm_handler = on_confirm or _default_terminal_confirm
-        self.messages.append({"role": "user", "content": user_input})
+        self._begin_turn(user_input)
 
         # ReAct 核心循环：推理 -> 决定调用工具 -> 校验与人工确认 -> 执行并回传结果 -> 继续推理
         for _ in range(self.max_steps):
@@ -96,11 +147,11 @@ class ProducerAgent:
 
             if not assistant_msg.tool_calls:
                 reply = assistant_msg.content or ""
-                self.messages.append({"role": "assistant", "content": reply})
+                self._record_message({"role": "assistant", "content": reply})
                 return reply
 
             # 先将包含 tool_calls 的 assistant 消息写入历史，后续 tool 消息才能按 tool_call_id 配对
-            self.messages.append(assistant_msg.model_dump(exclude_none=True))
+            self._record_message(assistant_msg.model_dump(exclude_none=True))
 
             for tool_call in assistant_msg.tool_calls:
                 fn_name = tool_call.function.name
@@ -125,7 +176,7 @@ class ProducerAgent:
                 if on_tool_result:
                     on_tool_result(fn_name, result_text)
 
-                self.messages.append(
+                self._record_message(
                     {
                         "role": "tool",
                         "tool_call_id": tool_call.id,
@@ -180,7 +231,7 @@ class ProducerAgent:
                 }
             )
             # 按协议将工具结果以 role='tool' 写回对话历史，供下一轮模型推理读取
-            self.messages.append(
+            self._record_message(
                 {
                     "role": "tool",
                     "tool_call_id": tool_call_id,
@@ -205,7 +256,7 @@ class ProducerAgent:
         """
         events = list(tool_events) if tool_events else []
         if user_input is not None:
-            self.messages.append({"role": "user", "content": user_input})
+            self._begin_turn(user_input)
 
         for _ in range(self.max_steps):
             response = self.client.chat.completions.create(
@@ -219,7 +270,7 @@ class ProducerAgent:
             # 模型未发起工具调用时，记录回复并结束本轮
             if not assistant_msg.tool_calls:
                 reply = assistant_msg.content or ""
-                self.messages.append({"role": "assistant", "content": reply})
+                self._record_message({"role": "assistant", "content": reply})
                 return {
                     "type": "text",
                     "session_id": session_id,
@@ -228,7 +279,7 @@ class ProducerAgent:
                 }
 
             # 先写入包含 tool_calls 的 assistant 消息，再依次处理每个工具调用
-            self.messages.append(assistant_msg.model_dump(exclude_none=True))
+            self._record_message(assistant_msg.model_dump(exclude_none=True))
 
             # 将 SDK 对象转为纯字典列表，便于在需要暂停时直接存入待确认记录
             normalized_calls = [
@@ -276,7 +327,7 @@ class ProducerAgent:
             }
         ]
         # 无论同意、拒绝还是超时，均需按原 tool_call_id 写回 tool 消息以维持协议合法
-        self.messages.append(
+        self._record_message(
             {
                 "role": "tool",
                 "tool_call_id": resolved["tool_call_id"],

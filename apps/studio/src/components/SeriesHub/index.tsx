@@ -22,6 +22,7 @@ export function SeriesHub() {
 
   const configuredCount = (health?.providers ?? []).filter((p) => p.configured).length;
   const isChatMode = hubTab === "series" && Boolean(directorSession) && !directorSessionMinimized;
+  const isStageMode = hubTab === "series" && !isChatMode;
 
   const utilityPills = (
     <>
@@ -73,7 +74,7 @@ export function SeriesHub() {
               onClick={() => setDirectorSessionMinimized(true)}
             >
               <ArrowLeft className="size-3.5" />
-              <span>返回剧目</span>
+              <span>返回创作</span>
             </button>
             <button
               type="button"
@@ -91,8 +92,8 @@ export function SeriesHub() {
         <div className="hub-utility-bar">{utilityPills}</div>
       )}
 
-      <div className={`hub-scroll ${isChatMode ? "is-chat-scroll" : ""}`}>
-        <div className={`hub-container ${isChatMode ? "is-chat-container" : ""}`}>
+      <div className={`hub-scroll ${isChatMode ? "is-chat-scroll" : isStageMode ? "is-stage-scroll" : ""}`}>
+        <div className={`hub-container ${isChatMode ? "is-chat-container" : isStageMode ? "is-stage-container" : ""}`}>
           {hubTab === "series" ? (
             <SeriesManagerTab />
           ) : hubTab === "styles" ? (

@@ -276,24 +276,18 @@ export function AgentChatPanel({
 
       <div className="agent-messages">
         {messages.length === 0 && !pendingConfirm ? (
-          <div className="agent-empty">
-            <p className="agent-empty-title">通过自然语言查询工作区、策划分镜或创建项目</p>
-            <p className="agent-empty-desc">
-              涉及本地写入或外部计费的工具调用会在执行前暂停，展示参数预览并等待你确认。
-            </p>
-            <div className="agent-quick-list">
-              {QUICK_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="agent-quick-btn"
-                  disabled={busy}
-                  onClick={() => void sendMessage(prompt)}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
+          <div className="agent-quick-list">
+            {QUICK_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="agent-quick-btn"
+                disabled={busy}
+                onClick={() => void sendMessage(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
           </div>
         ) : null}
 
@@ -364,7 +358,7 @@ export function AgentChatPanel({
                   <ShieldAlert className="size-4 shrink-0 text-amber-400" />
                 )}
                 <span className="text-[13px] font-medium text-foreground">
-                  待确认操作：{TOOL_LABELS[pendingConfirm.tool_call_name] || pendingConfirm.tool_call_name}
+                  {TOOL_LABELS[pendingConfirm.tool_call_name] || pendingConfirm.tool_call_name}
                 </span>
               </div>
               <Badge
@@ -379,12 +373,8 @@ export function AgentChatPanel({
               </Badge>
             </div>
 
-            <div className="agent-confirm-tool">工具名称：{pendingConfirm.tool_call_name}</div>
-
             {pendingConfirm.risk_level === "external_billing" ? (
-              <p className="agent-confirm-warning">
-                该操作会调用第三方视频生成服务并产生实际费用，请核对参数后再决定是否允许。
-              </p>
+              <p className="agent-confirm-warning">该操作会调用第三方视频生成服务并产生费用。</p>
             ) : null}
 
             <pre className="agent-confirm-args">
@@ -416,18 +406,14 @@ export function AgentChatPanel({
           </div>
         ) : null}
 
-        {busy ? <div className="agent-busy">制片助理正在处理，请稍候…</div> : null}
+        {busy ? <div className="agent-busy">处理中…</div> : null}
         <div ref={listEndRef} />
       </div>
 
       <div className="agent-composer">
         <Textarea
-          className="min-h-[72px] resize-none bg-background text-xs"
-          placeholder={
-            pendingConfirm
-              ? "请先处理上方的待确认操作，再继续对话"
-              : "输入需求，例如：帮我创建一个名为《夜雨霓虹》的新项目（Enter 发送，Shift+Enter 换行）"
-          }
+          className="min-h-[68px] resize-none bg-background text-xs"
+          placeholder={pendingConfirm ? "请先处理上方待确认操作" : "输入需求，Enter 发送"}
           value={input}
           disabled={busy || Boolean(pendingConfirm)}
           onChange={(e) => setInput(e.target.value)}
@@ -438,10 +424,7 @@ export function AgentChatPanel({
             }
           }}
         />
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">
-            {pendingConfirm ? "等待人工确认后继续推进本轮任务" : "所有写操作均需人工确认后执行"}
-          </span>
+        <div className="flex justify-end">
           <Button
             type="button"
             size="sm"
